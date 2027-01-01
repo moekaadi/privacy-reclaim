@@ -7,6 +7,7 @@ import getpass
 import sys
 import socket  # imported so tests can patch it
 import smtplib  # imported so tests can patch it
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import NoReturn
@@ -40,6 +41,37 @@ def _load_settings(state_dir: Path) -> dict:
         return data
     except Exception:
         return {}
+
+
+def demo_open(url: str) -> None:
+    """Simulate opening a URL without touching a browser or mail app."""
+    print(f"SIMULATED: would open {url}")
+
+
+def _run_demo(registry_dir: Path | None = None) -> int:
+    """Run the TUI with a fictitious profile and a cleaned-up temp state dir."""
+    reg_dir = registry_dir or paths.registry_dir()
+    try:
+        services = load_registry("SE", reg_dir)
+    except RegistryError as exc:
+        _eprint(f"error: could not load registry: {exc}")
+        return 1
+    profile = Profile(
+        "Anna Exempelsson",
+        "anna.exempelsson@example.com",
+        city="Exempelstad",
+        postal_code="123 45",
+        country="Sweden",
+        birth_year=1980,
+    )
+    with tempfile.TemporaryDirectory(prefix="privacy-reclaim-demo-") as tmp:
+        state_dir = Path(tmp)
+        setup_logging(state_dir)
+        db = StateDB(state_dir / "state.db")
+        try:
+            return run_tui(services, profile, db, state_dir, open_fn=demo_open)
+        finally:
+            db.close()
 
 
 def main(argv: list[str] | None = None, registry_dir: Path | None = None) -> int:
@@ -94,6 +126,10 @@ def main(argv: list[str] | None = None, registry_dir: Path | None = None) -> int
         help="Maximum emails this run (1-5, default 5)"
     )
     parser.add_argument(
+        "--demo", action="store_true",
+        help="Try the TUI safely with a fictitious profile and temp state"
+    )
+    parser.add_argument(
         "--language", choices=["sv", "da", "en", "auto"], default="auto",
         help="Language override (default: auto)"
     )
@@ -122,7 +158,13 @@ def main(argv: list[str] | None = None, registry_dir: Path | None = None) -> int
     if args.limit < 1 or args.limit > 5:
         _eprint("error: --limit must be between 1 and 5")
         return 2
-    
+
+    if args.demo:
+        if not (sys.stdin.isatty() and sys.stdout.isatty()):
+            _eprint("error: --demo requires interactive terminal")
+            return 2
+        return _run_demo(registry_dir)
+
     # Determine state directory
     state_dir = paths.ensure_state_dir()
     

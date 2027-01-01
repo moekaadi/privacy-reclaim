@@ -335,3 +335,39 @@ data in issues, tests or fixtures. See [CONTRIBUTING.md](CONTRIBUTING.md) and
 - [CONTRIBUTING.md](CONTRIBUTING.md) — development workflow
 - [CONTRIBUTING_BROKERS.md](CONTRIBUTING_BROKERS.md) — adding and re-verifying brokers
 - [LICENSE](LICENSE) — MIT
+
+## Simulator (try it safely)
+
+Run the TUI safely with a fictitious profile (`Anna Exempelsson` /
+`anna.exempelsson@example.com`), a temporary state directory that is removed
+on exit, and simulated opens (`SIMULATED: would open <url>`). No real profile,
+state directory, network, email, browser or mail app is used.
+
+Linux/macOS one-liner:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py | python3 - --demo
+```
+
+Windows PowerShell:
+
+```powershell
+curl.exe -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py -o run.py
+python run.py --demo
+```
+
+Windows cmd:
+
+```bat
+curl -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py -o run.py
+python run.py --demo
+```
+
+From a cloned repository:
+
+```sh
+python privacy_reclaim.py --demo
+```
+
+`--demo` requires an interactive terminal. It never touches
+`~/.privacy-reclaim` and sends no real emails.

@@ -484,6 +484,65 @@ class TestCLI(unittest.TestCase):
         self.assertIsInstance(db, StateDB)
         self.assertEqual(kwargs.get("state_dir"), Path(self.tmpdir))
 
+    def test_demo_tty_uses_temp_state_and_fictional_profile(self):
+        captured = {}
+        before = set(Path(self.tmpdir).iterdir())
+
+        def fake_run_tui(services, profile, db, state_dir, **kwargs):
+            captured["services"] = services
+            captured["profile"] = profile
+            captured["db"] = db
+            captured["state_dir"] = Path(state_dir)
+            captured["exists"] = Path(state_dir).exists()
+            captured["open_fn"] = kwargs.get("open_fn")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                captured["open_result"] = kwargs["open_fn"](
+                    "https://example.org/demo"
+                )
+            captured["sim_output"] = out.getvalue()
+            return 0
+
+        with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=True):
+            with patch('privacy_reclaim.cli.sys.stdout.isatty', return_value=True):
+                with patch(
+                    'privacy_reclaim.cli.run_tui', side_effect=fake_run_tui
+                ) as mock_tui:
+                    return_code = main(["--demo"], registry_dir=self.fixtures_dir)
+        self.assertEqual(return_code, 0)
+        mock_tui.assert_called_once()
+        profile = captured["profile"]
+        self.assertEqual(profile.name, "Anna Exempelsson")
+        self.assertEqual(profile.email, "anna.exempelsson@example.com")
+        self.assertEqual(profile.city, "Exempelstad")
+        self.assertEqual(profile.postal_code, "123 45")
+        self.assertEqual(profile.country, "Sweden")
+        self.assertEqual(profile.birth_year, 1980)
+        expected_ids = [s.id for s in load_registry("SE", self.fixtures_dir)]
+        self.assertEqual([s.id for s in captured["services"]], expected_ids)
+        self.assertIsInstance(captured["db"], StateDB)
+        state_dir = captured["state_dir"]
+        self.assertTrue(captured["exists"])
+        self.assertNotEqual(state_dir.resolve(), Path(self.tmpdir).resolve())
+        self.assertTrue(state_dir.name.startswith("privacy-reclaim-demo-"))
+        self.assertFalse(state_dir.exists())
+        self.assertIsNone(captured["open_result"])
+        self.assertIn(
+            "SIMULATED: would open https://example.org/demo",
+            captured["sim_output"],
+        )
+        self.assertEqual(set(Path(self.tmpdir).iterdir()), before)
+
+    def test_demo_non_tty_exits_2(self):
+        with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=False):
+            with patch('privacy_reclaim.cli.sys.stdout.isatty', return_value=False):
+                with patch('privacy_reclaim.cli.run_tui') as mock_tui:
+                    with contextlib.redirect_stderr(io.StringIO()) as err:
+                        return_code = main(["--demo"], registry_dir=self.fixtures_dir)
+        self.assertEqual(return_code, 2)
+        mock_tui.assert_not_called()
+        self.assertIn("error", err.getvalue().lower())
+
     def test_zero_args_non_tty_exits_2(self):
         """Zero args on non-TTY -> rc 2, run_tui not called, no input() blocking."""
         with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=False):
