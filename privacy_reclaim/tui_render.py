@@ -20,11 +20,18 @@ PROFILE_FIELD_LABELS = (
 )
 
 
+_ACTIVE_TAB_STYLE = "\x1b[1;36m"
+_RESET_STYLE = "\x1b[0m"
+
+
 def tab_bar(active: str) -> str:
-    """Render the tab bar with only the active tab in brackets."""
+    """Render the tab bar with the active tab bracketed and highlighted."""
     parts = []
     for name in TABS:
-        parts.append(f"[{name}]" if name == active else name)
+        if name == active:
+            parts.append(f"{_ACTIVE_TAB_STYLE}[{name}]{_RESET_STYLE}")
+        else:
+            parts.append(name)
     return "  ".join(parts)
 
 
