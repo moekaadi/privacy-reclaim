@@ -15,6 +15,7 @@ SCHEMA_VERSION = 1
 REQUEST_STATES = (
     "pending",
     "sending",
+    "opened",
     "sent",
     "delivery_uncertain",
     "failed",
@@ -38,6 +39,7 @@ BLOCKING_STATES = (
 LEGAL_TRANSITIONS: dict[str, frozenset[str]] = {
     "pending": frozenset({"sending", "failed"}),
     "sending": frozenset({"sent", "delivery_uncertain", "failed"}),
+    "opened": frozenset({"sent"}),
     "failed": frozenset({"sending"}),
     "manual_required": frozenset({"manual_done"}),
     "manual_done": frozenset({"removal_confirmed"}),
@@ -280,6 +282,11 @@ class StateDB:
             service_id,
             ("sent", "manual_done"),
             "removal_confirmed",
+        )
+
+    def mark_sent(self, profile_id: str, service_id: str) -> int:
+        return self._transition_many(
+            profile_id, service_id, ("opened",), "sent"
         )
 
     def resolve_uncertain(

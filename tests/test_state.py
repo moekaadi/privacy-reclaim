@@ -10,7 +10,12 @@ import unittest
 from pathlib import Path
 
 from privacy_reclaim.registry import dedup_key, load_registry
-from privacy_reclaim.state import StateDB, StateError
+from privacy_reclaim.state import (
+    BLOCKING_STATES,
+    REQUEST_STATES,
+    StateDB,
+    StateError,
+)
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 PROFILE_A = "a" * 16
@@ -250,6 +255,40 @@ class StatusFlowTests(StateTestBase):
         self.assertEqual(self.db.confirm_removal(PROFILE_A, "se-testbroker"), 1)
         self.assertEqual(self._state_of(row_id), "removal_confirmed")
         self.assertEqual(self.db.complete_manual(PROFILE_A, "se-testbroker"), 0)
+
+    def test_mark_sent_moves_opened_rows_only(self) -> None:
+        opened_id = self._record(
+            service_id="svc-opened", state="opened"
+        )
+        other_id = self._record(
+            service_id="svc-opened",
+            endpoint="gdpr@other.example.org",
+            state="pending",
+        )
+        self.assertIn("opened", REQUEST_STATES)
+        self.assertNotIn("opened", BLOCKING_STATES)
+        self.assertEqual(self.db.mark_sent(PROFILE_A, "svc-opened"), 1)
+        self.assertEqual(self._state_of(opened_id), "sent")
+        self.assertEqual(self._state_of(other_id), "pending")
+        self.assertEqual(self.db.mark_sent(PROFILE_A, "svc-opened"), 0)
+        self.assertEqual(self.db.mark_sent(PROFILE_A, "missing"), 0)
+
+    def test_opened_rows_do_not_block_duplicates(self) -> None:
+        self._record(
+            service_id="svc-opened",
+            endpoint="gdpr@opened.example.org",
+            state="opened",
+        )
+        self.assertFalse(
+            self.db.already_requested(
+                PROFILE_A, "gdpr@opened.example.org", "email"
+            )
+        )
+
+    def test_transition_opened_to_sent_is_legal(self) -> None:
+        row_id = self._record(state="opened")
+        self.db.transition(row_id, "sent")
+        self.assertEqual(self._state_of(row_id), "sent")
 
     def test_resolve_uncertain_only_from_uncertain(self) -> None:
         sent_id = self._record(service_id="se-sent")

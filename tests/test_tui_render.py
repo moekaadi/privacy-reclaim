@@ -162,7 +162,7 @@ class TestHomeLines(unittest.TestCase):
 
 
 class TestSwedenLines(unittest.TestCase):
-    def test_selected_marker_and_done_checkbox(self):
+    def test_selected_marker_and_done_marker(self):
         services = [
             make_service("se-hitta", "Hitta"),
             make_service("se-eniro", "Eniro"),
@@ -171,10 +171,77 @@ class TestSwedenLines(unittest.TestCase):
         lines = sweden_lines(services, latest, selected=1)
         hitta = next(line for line in lines if "Hitta" in line)
         eniro = next(line for line in lines if "Eniro" in line)
-        self.assertIn("[x]", hitta)
+        self.assertIn("✓", hitta)
+        self.assertIn("·", eniro)
+        self.assertNotIn("[x]", hitta)
+        self.assertNotIn("[ ]", eniro)
         self.assertNotIn(">", hitta)
         self.assertIn(">", eniro)
-        self.assertIn("[ ]", eniro)
+        self.assertIn("(manual_done)", hitta)
+        self.assertIn("(not started)", eniro)
+
+    def test_method_prefers_manual_pathway_over_email(self):
+        ratsit = make_service("se-ratsit", "Ratsit", ptype="email")
+        forms = make_service("se-eniro", "Eniro", ptype="manual_form")
+        self_service = make_service("se-hitta", "Hitta", ptype="self_service")
+        plain = make_service("se-plain", "Plain", ptype="self_service")
+        plain = dataclasses.replace(
+            plain,
+            pathways=[
+                Pathway(
+                    id="weird",
+                    type="email",
+                    endpoint="gdpr@se-plain.example.org",
+                    verified=False,
+                    identity_required=[],
+                    steps=[],
+                    notes="",
+                    source_url="https://example.org/privacy",
+                    verified_date="2027-01-01",
+                )
+            ],
+        )
+        self_email = make_service("se-both", "Both", ptype="email")
+        both_pw = Pathway(
+            id="self",
+            type="self_service",
+            endpoint="https://se-both.example.org/self",
+            verified=True,
+            identity_required=[],
+            steps=[],
+            notes="",
+            source_url="https://example.org/privacy",
+            verified_date="2027-01-01",
+        )
+        self_email = dataclasses.replace(
+            self_email, pathways=[self_email.pathways[0], both_pw]
+        )
+        services = [ratsit, forms, self_service, self_email, plain]
+        lines = sweden_lines(services, {}, selected=0)
+        ratsit_line = next(line for line in lines if "Ratsit" in line)
+        eniro_line = next(line for line in lines if "Eniro" in line)
+        hitta_line = next(line for line in lines if "Hitta" in line)
+        both_line = next(line for line in lines if "Both" in line)
+        plain_line = next(line for line in lines if "Plain" in line)
+        self.assertIn("— manual (", ratsit_line)
+        self.assertIn("(not started)", ratsit_line)
+        self.assertNotIn("email", ratsit_line)
+        self.assertIn("— manual_form (", eniro_line)
+        self.assertIn("— self_service (", hitta_line)
+        self.assertIn("— self_service (", both_line)
+        self.assertIn("— manual (", plain_line)
+
+    def test_stale_email_states_are_shown_as_not_started(self):
+        services = [make_service("se-ratsit", "Ratsit", ptype="email")]
+        for stale in ("sent", "failed", "opened", "pending", "sending"):
+            lines = sweden_lines(services, {"se-ratsit": {"state": stale}}, 0)
+            line = lines[0]
+            self.assertIn("(not started)", line)
+            self.assertNotIn("✓", line)
+            self.assertIn("·", line)
+        for valid in ("manual_required", "manual_done", "removal_confirmed"):
+            lines = sweden_lines(services, {"se-ratsit": {"state": valid}}, 0)
+            self.assertIn(f"({valid})", lines[0])
 
     def test_empty_list_has_message(self):
         lines = sweden_lines([], {}, selected=0)

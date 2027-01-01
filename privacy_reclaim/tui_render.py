@@ -140,6 +140,21 @@ def home_lines(
     ]
 
 
+SWEDEN_STATES = ("manual_required", "manual_done", "removal_confirmed")
+
+
+def _sweden_state(service: Service, latest: dict[str, dict]) -> str:
+    state = _state_of(service, latest)
+    return state if state in SWEDEN_STATES else "not started"
+
+
+def _sweden_method(service: Service) -> str:
+    for pathway_type in ("self_service", "manual_form"):
+        if any(pw.type == pathway_type for pw in service.pathways):
+            return pathway_type
+    return "manual"
+
+
 def sweden_lines(
     services: list[Service],
     latest: dict[str, dict],
@@ -151,10 +166,12 @@ def sweden_lines(
     lines: list[str] = []
     for idx, svc in enumerate(services):
         marker = ">" if idx == selected else " "
-        box = "[x]" if _is_done(svc, latest) else "[ ]"
-        state = _state_of(svc, latest)
-        method = svc.pathways[0].type if svc.pathways else "manual"
-        lines.append(f"{marker} {box} {svc.display_name} — {method} ({state})")
+        state = _sweden_state(svc, latest)
+        done_marker = "✓" if state in DONE_STATES else "·"
+        method = _sweden_method(svc)
+        lines.append(
+            f"{marker} {done_marker} {svc.display_name} — {method} ({state})"
+        )
     return lines
 
 

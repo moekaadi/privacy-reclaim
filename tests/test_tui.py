@@ -129,6 +129,7 @@ class TestTUI(unittest.TestCase):
         save_profile(self.profile, self.state_dir)
         self.db = StateDB(self.state_dir / "state.db")
         self.opened = []
+        self.sleeps = []
         self.se_services = [
             make_service("se-hitta", "Hitta", "self_service"),
             make_service("se-eniro", "Eniro", "manual_form"),
@@ -164,6 +165,7 @@ class TestTUI(unittest.TestCase):
             open_fn=self.opened.append,
             read_key=next_key,
             write=output.append,
+            sleep_fn=self.sleeps.append,
         )
         opts.update(kwargs)
         rc = run_tui(
@@ -471,11 +473,15 @@ class TestTUI(unittest.TestCase):
         rows = self.db.history(self.profile.profile_id)
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["service_id"], "se-merinfo")
-        self.assertEqual(rows[0]["state"], "sent")
-        self.assertEqual(self._send_log_count(), 1)
+        self.assertEqual(rows[0]["state"], "opened")
+        self.assertEqual(self._send_log_count(), 0)
         self.assertIn(
-            "Opened 1 email(s) in your mail app — press Send there", output
+            "Opened 1 email(s) in your mail app — "
+            "mark each as sent with m when done",
+            output,
         )
+        self.assertIn("m mark sent", output)
+        self.assertEqual(self.sleeps, [])
 
     def test_open_marks_all_checked_services(self):
         rc, output = self._run(
@@ -498,17 +504,24 @@ class TestTUI(unittest.TestCase):
         self.assertEqual(
             {row["service_id"] for row in rows}, {"se-ratsit", "se-merinfo"}
         )
-        self.assertTrue(all(row["state"] == "sent" for row in rows))
-        self.assertEqual(self._send_log_count(), 2)
+        self.assertTrue(all(row["state"] == "opened" for row in rows))
+        self.assertEqual(self._send_log_count(), 0)
         self.assertIn("Opened 2 email(s)", output)
+        # A pause is inserted between consecutive mail-app opens.
+        self.assertEqual(self.sleeps, [1.5])
 
-    def test_second_open_attempt_skipped_by_duplicate_check(self):
+    def test_second_open_attempt_skipped_by_duplicate_check_after_mark_sent(self):
         rc1, _ = self._run(
             self._email_tab_keys("SPACE", "s"),
             input_fn=scripted_input(["", "OPEN"]),
         )
         self.assertEqual(rc1, 0)
         self.assertEqual(len(self.opened), 1)
+        self.assertEqual(self._latest_state("se-ratsit"), "opened")
+        rc_mark, mark_output = self._run(self._email_tab_keys("m"))
+        self.assertEqual(rc_mark, 0)
+        self.assertIn("marked sent", mark_output)
+        self.assertEqual(self._latest_state("se-ratsit"), "sent")
         rc2, output2 = self._run(
             self._email_tab_keys("SPACE", "s"),
             input_fn=scripted_input(["", "OPEN"]),
@@ -518,6 +531,37 @@ class TestTUI(unittest.TestCase):
         self.assertIn("duplicate", output2)
         self.assertEqual(len(self.db.history(self.profile.profile_id)), 1)
         self.assertEqual(self._send_log_count(), 1)
+
+    def test_opened_allows_reopen_before_mark_sent(self):
+        rc1, _ = self._run(
+            self._email_tab_keys("SPACE", "s"),
+            input_fn=scripted_input(["", "OPEN"]),
+        )
+        self.assertEqual(rc1, 0)
+        self.assertEqual(len(self.opened), 1)
+        rc2, _ = self._run(
+            self._email_tab_keys("SPACE", "s"),
+            input_fn=scripted_input(["", "OPEN"]),
+        )
+        self.assertEqual(rc2, 0)
+        self.assertEqual(len(self.opened), 2)
+        self.assertEqual(self._send_log_count(), 0)
+
+    def test_m_marks_opened_email_sent(self):
+        rc, output = self._run(
+            self._email_tab_keys("SPACE", "s", "m"),
+            input_fn=scripted_input(["", "OPEN"]),
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(self._latest_state("se-ratsit"), "sent")
+        self.assertEqual(self._send_log_count(), 1)
+        self.assertIn("marked sent", output)
+
+    def test_m_without_opened_email_reports_no_opened(self):
+        rc, output = self._run(self._email_tab_keys("m"))
+        self.assertEqual(rc, 0)
+        self.assertIn("no opened email to mark sent", output)
+        self.assertEqual(self._send_log_count(), 0)
 
     def test_daily_limit_prevents_mailto_open_when_seeded(self):
         for _ in range(5):
@@ -550,8 +594,10 @@ class TestTUI(unittest.TestCase):
         self.assertIn("Could not open mail app", output)
         rows = self.db.history(self.profile.profile_id)
         self.assertEqual([row["service_id"] for row in rows], ["se-ratsit"])
-        self.assertEqual(rows[0]["state"], "sent")
-        self.assertEqual(self._send_log_count(), 1)
+        self.assertEqual(rows[0]["state"], "opened")
+        self.assertEqual(self._send_log_count(), 0)
+        self.assertIn("opened", output)
+        self.assertNotIn("nothing was opened", output)
 
     def test_real_open_mailto_failure_returns_clean_error_and_leaves_db(self):
         with patch.object(sys, "platform", "linux"):
@@ -603,7 +649,7 @@ class TestTUI(unittest.TestCase):
             "Subject: Request for removal of personal information", output
         )
         self.assertIn("Language: English", output)
-        self.assertEqual(self._latest_state("se-ratsit"), "sent")
+        self.assertEqual(self._latest_state("se-ratsit"), "opened")
 
     def test_email_second_action_reprompts_language(self):
         rc, output = self._run(
@@ -613,7 +659,7 @@ class TestTUI(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertEqual(output.count("1) Svenska  2) English"), 2)
         self.assertEqual(len(self.opened), 2)
-        self.assertEqual(self._send_log_count(), 2)
+        self.assertEqual(self._send_log_count(), 0)
 
     def test_email_open_accepts_one_as_confirmation(self):
         rc, output = self._run(
@@ -622,8 +668,8 @@ class TestTUI(unittest.TestCase):
         )
         self.assertEqual(rc, 0)
         self.assertEqual(len(self.opened), 1)
-        self.assertEqual(self._latest_state("se-ratsit"), "sent")
-        self.assertEqual(self._send_log_count(), 1)
+        self.assertEqual(self._latest_state("se-ratsit"), "opened")
+        self.assertEqual(self._send_log_count(), 0)
         self.assertIn("Opened 1 email(s)", output)
 
     def test_language_prompt_stays_inside_alternate_screen(self):

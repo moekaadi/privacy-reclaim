@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import webbrowser
 from pathlib import Path
 from typing import Callable
@@ -36,6 +37,7 @@ SHOW_CURSOR = "\x1b[?25h"
 HIDE_CURSOR = "\x1b[?25l"
 
 DONE_STATES = ("manual_done", "removal_confirmed")
+MAILTO_OPEN_DELAY = 1.5
 
 
 def has_verified_email(service: Service) -> bool:
@@ -219,6 +221,7 @@ def _open_mailto_selected(
     input_fn: Callable[[str], str],
     lang: str = "sv",
     open_fn: Callable[[str], object] = open_mailto,
+    sleep_fn: Callable[[float], object] = time.sleep,
 ) -> str:
     """Preview checked services, require OPEN or 1, then open mailto links."""
     if not checked_services:
@@ -253,7 +256,7 @@ def _open_mailto_selected(
         return "Not opened; nothing was marked"
 
     opened = 0
-    for plan in email_plans:
+    for idx, plan in enumerate(email_plans):
         subject, body = render_request(
             plan.service, plan.pathway, p, lang
         )
@@ -267,11 +270,11 @@ def _open_mailto_selected(
             if opened:
                 return (
                     f"Could not open mail app: {type(exc).__name__}; "
-                    f"{opened} email(s) marked sent"
+                    f"{opened} email(s) opened"
                 )
             return (
                 f"Could not open mail app: {type(exc).__name__}; "
-                "nothing was marked"
+                "nothing was opened"
             )
         db.record_request(
             p.profile_id,
@@ -279,12 +282,16 @@ def _open_mailto_selected(
             plan.service.country,
             plan.pathway.type,
             plan.pathway.endpoint,
-            state="sent",
+            state="opened",
         )
-        db.record_send()
         opened += 1
+        if idx < len(email_plans) - 1:
+            sleep_fn(MAILTO_OPEN_DELAY)
 
-    return f"Opened {opened} email(s) in your mail app — press Send there"
+    return (
+        f"Opened {opened} email(s) in your mail app — "
+        "mark each as sent with m when done"
+    )
 
 
 def _terminal_size() -> tuple[int, int]:
@@ -302,6 +309,7 @@ def run_tui(
     read_key: Callable[[], str] = default_read_key,
     write: Callable[[str], object] = sys.stdout.write,
     size_fn: Callable[[], tuple[int, int]] = _terminal_size,
+    sleep_fn: Callable[[float], object] = time.sleep,
 ) -> int:
     """Run the interactive TUI. Always returns 0 on quit/EOF/interrupt."""
     tabs = ["Home", "Sweden", "Email", "Profile"]
@@ -367,7 +375,7 @@ def run_tui(
                     )
                     footer = (
                         "Up/Down select · Space toggle · s preview & open · "
-                        "Left/Right/Tab switch tab · q quit"
+                        "m mark sent · Left/Right/Tab switch tab · q quit"
                     )
                 else:  # Profile
                     lines.extend(profile_lines(profile, selections["Profile"]))
@@ -456,8 +464,20 @@ def run_tui(
                         input_fn,
                         lang=lang,
                         open_fn=open_fn,
+                        sleep_fn=sleep_fn,
                     )
                     write(HIDE_CURSOR)
+                continue
+
+            if key == "m" and active == "Email" and emails:
+                svc = emails[selections["Email"]]
+                row = latest.get(svc.id)
+                if row is not None and row.get("state") == "opened":
+                    db.mark_sent(profile.profile_id, svc.id)
+                    db.record_send()
+                    message = f"{svc.id}: marked sent"
+                else:
+                    message = "no opened email to mark sent"
                 continue
 
             if key == "ENTER":
