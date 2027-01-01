@@ -16,7 +16,7 @@
 - CLI SMTP behavior and TUI non-email safety gates unchanged.
 - Full suite `python -m unittest discover -s tests -v` green.
 
-## Task 1: mailto handoff
+### Task 1: mailto handoff
 
 **Files:** Modify `privacy_reclaim/tui.py`; Test `tests/test_tui.py`; Modify `README.md`.
 
