@@ -1,23 +1,27 @@
 """Tests for the full-screen TUI (Home / Sweden / Guide / Profile)."""
 import dataclasses
-import json
+import os
 import shutil
+import sqlite3
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import parse_qs, unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from privacy_reclaim.mailer import SendResult
 from privacy_reclaim.profile import Profile, load_profile, save_profile
 from privacy_reclaim.registry import Pathway, load_registry
 from privacy_reclaim.state import StateDB
 from privacy_reclaim.tui import (
+    _open_mailto_selected,
     has_verified_email,
     manual_pathway,
     mark_done,
+    open_mailto,
     run_tui,
 )
 
@@ -132,11 +136,9 @@ class TestTUI(unittest.TestCase):
 
         opts = dict(
             input_fn=input_fn if input_fn is not None else scripted_input([]),
-            getpass_fn=lambda prompt="": "pw",
             open_fn=self.opened.append,
             read_key=next_key,
             write=output.append,
-            sleep_fn=lambda seconds: None,
         )
         opts.update(kwargs)
         rc = run_tui(
@@ -275,19 +277,7 @@ class TestTUI(unittest.TestCase):
         rc, _ = self._run([], read_key=raise_ki)
         self.assertEqual(rc, 0)
 
-    # --- Email tab (Task 3) ---
-
-    def _write_settings(self):
-        (self.state_dir / "settings.json").write_text(
-            json.dumps(
-                {
-                    "host": "smtp.example.org",
-                    "port": 587,
-                    "username": "user",
-                }
-            ),
-            encoding="utf-8",
-        )
+    # --- Email tab (mailto handoff) ---
 
     @staticmethod
     def _last_frame(output):
@@ -295,6 +285,22 @@ class TestTUI(unittest.TestCase):
 
     def _email_tab_keys(self, *rest):
         return ["RIGHT", "RIGHT", *rest, "q"]
+
+    def _send_log_count(self):
+        conn = sqlite3.connect(str(self.state_dir / "state.db"))
+        try:
+            return conn.execute("SELECT COUNT(*) FROM send_log").fetchone()[0]
+        finally:
+            conn.close()
+
+    @staticmethod
+    def _parse_mailto(url):
+        self_check = url.startswith("mailto:")
+        assert self_check, url
+        parsed = urlparse(url)
+        recipient = unquote(parsed.path)
+        query = parse_qs(parsed.query, keep_blank_values=True)
+        return recipient, query
 
     def test_email_tab_lists_verified_email_services(self):
         rc, output = self._run(self._email_tab_keys())
@@ -306,101 +312,153 @@ class TestTUI(unittest.TestCase):
         self.assertNotIn("Eniro", frame)
 
     def test_space_toggles_only_never_sends(self):
-        with patch("privacy_reclaim.workflow.send_message") as mock_send:
-            rc, output = self._run(self._email_tab_keys("SPACE"))
+        rc, output = self._run(self._email_tab_keys("SPACE"))
         self.assertEqual(rc, 0)
-        mock_send.assert_not_called()
+        self.assertEqual(self.opened, [])
         frame = self._last_frame(output)
         ratsit = next(line for line in frame.splitlines() if "Ratsit" in line)
         merinfo = next(line for line in frame.splitlines() if "Merinfo" in line)
         self.assertIn("[x]", ratsit)
         self.assertIn("[ ]", merinfo)
-        self.assertNotIn("Type SEND", output)
+        self.assertNotIn("Type OPEN", output)
         self.assertEqual(self.db.history(self.profile.profile_id), [])
+        self.assertEqual(self._send_log_count(), 0)
 
     def test_s_with_none_selected_shows_hint(self):
         rc, output = self._run(self._email_tab_keys("s"))
         self.assertEqual(rc, 0)
         self.assertIn("No services selected (Space toggles)", output)
 
-    def test_s_with_spaced_send_sends_nothing(self):
-        self._write_settings()
-        with patch("privacy_reclaim.workflow.send_message") as mock_send:
-            rc, output = self._run(
-                self._email_tab_keys("SPACE", "s"),
-                input_fn=scripted_input(["SEND "]),
-            )
+    def test_cancel_text_does_not_open_or_write_rows(self):
+        rc, output = self._run(
+            self._email_tab_keys("SPACE", "s"),
+            input_fn=scripted_input(["open"]),
+        )
         self.assertEqual(rc, 0)
-        mock_send.assert_not_called()
+        self.assertEqual(self.opened, [])
         self.assertIn("To: gdpr@se-ratsit.example.org", output)
+        self.assertIn("Not opened; nothing was marked", output)
         self.assertEqual(self.db.history(self.profile.profile_id), [])
+        self.assertEqual(self._send_log_count(), 0)
 
-    def test_exact_send_sends_only_checked_service(self):
-        self._write_settings()
-        with patch(
-            "privacy_reclaim.workflow.send_message",
-            return_value=SendResult("sent", ""),
-        ) as mock_send:
-            rc, output = self._run(
-                self._email_tab_keys("SPACE", "s"),
-                input_fn=scripted_input(["SEND"]),
-            )
+    def test_open_opens_only_checked_service_as_encoded_mailto(self):
+        # Select the second email service (Merinfo) to prove only checked opens.
+        rc, output = self._run(
+            self._email_tab_keys("DOWN", "SPACE", "s"),
+            input_fn=scripted_input(["OPEN"]),
+        )
         self.assertEqual(rc, 0)
-        self.assertEqual(mock_send.call_count, 1)
-        sent_message = mock_send.call_args[0][2]
-        self.assertEqual(sent_message["To"], "gdpr@se-ratsit.example.org")
+        self.assertEqual(len(self.opened), 1)
+        url = self.opened[0]
+        self.assertTrue(url.startswith("mailto:"))
+        self.assertNotIn(" ", url)
+        recipient, query = self._parse_mailto(url)
+        self.assertEqual(recipient, "gdpr@se-merinfo.example.org")
+        self.assertNotIn("se-ratsit.example.org", url)
+        self.assertNotIn("Ratsit", url)
+        subject = query["subject"][0]
+        body = query["body"][0]
+        self.assertTrue(subject.strip())
+        self.assertTrue(body.strip())
+        # Raw URL has no spaces; query values were percent-encoded.
+        self.assertNotIn("=", subject)
+        self.assertIn("Merinfo", body)
         rows = self.db.history(self.profile.profile_id)
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0]["service_id"], "se-ratsit")
+        self.assertEqual(rows[0]["service_id"], "se-merinfo")
         self.assertEqual(rows[0]["state"], "sent")
-        self.assertIn("1 sent, 0 uncertain, 0 failed", output)
-        import sqlite3
-
-        conn = sqlite3.connect(str(self.state_dir / "state.db"))
-        count = conn.execute("SELECT COUNT(*) FROM send_log").fetchone()[0]
-        conn.close()
-        self.assertEqual(count, 1)
-
-    def test_second_s_same_service_handled_by_dedup_with_message(self):
-        self._write_settings()
-        with patch(
-            "privacy_reclaim.workflow.send_message",
-            return_value=SendResult("sent", ""),
-        ) as mock_send:
-            rc1, _ = self._run(
-                self._email_tab_keys("SPACE", "s"),
-                input_fn=scripted_input(["SEND"]),
-            )
-            self.assertEqual(rc1, 0)
-            self.assertEqual(mock_send.call_count, 1)
-            rc2, output2 = self._run(
-                self._email_tab_keys("SPACE", "s"),
-                input_fn=scripted_input([]),
-            )
-        self.assertEqual(rc2, 0)
-        self.assertEqual(mock_send.call_count, 1)
-        self.assertIn("duplicate", output2)
-
-    def test_invalid_smtp_port_returns_error_without_execute(self):
-        (self.state_dir / "settings.json").write_text(
-            json.dumps(
-                {
-                    "host": "smtp.example.org",
-                    "port": "not-a-number",
-                    "username": "user",
-                }
-            ),
-            encoding="utf-8",
+        self.assertEqual(self._send_log_count(), 1)
+        self.assertIn(
+            "Opened 1 email(s) in your mail app — press Send there", output
         )
-        with patch("privacy_reclaim.tui.execute_email") as mock_exec:
-            rc, output = self._run(
-                self._email_tab_keys("SPACE", "s"),
-                input_fn=scripted_input(["SEND"]),
-            )
+
+    def test_open_marks_all_checked_services(self):
+        rc, output = self._run(
+            self._email_tab_keys("SPACE", "DOWN", "SPACE", "s"),
+            input_fn=scripted_input(["OPEN"]),
+        )
         self.assertEqual(rc, 0)
-        mock_exec.assert_not_called()
-        self.assertIn("error: invalid SMTP port", output)
+        self.assertEqual(len(self.opened), 2)
+        recipients = {
+            self._parse_mailto(url)[0] for url in self.opened
+        }
+        self.assertEqual(
+            recipients,
+            {
+                "gdpr@se-ratsit.example.org",
+                "gdpr@se-merinfo.example.org",
+            },
+        )
+        rows = self.db.history(self.profile.profile_id)
+        self.assertEqual(
+            {row["service_id"] for row in rows}, {"se-ratsit", "se-merinfo"}
+        )
+        self.assertTrue(all(row["state"] == "sent" for row in rows))
+        self.assertEqual(self._send_log_count(), 2)
+        self.assertIn("Opened 2 email(s)", output)
+
+    def test_second_open_attempt_skipped_by_duplicate_check(self):
+        rc1, _ = self._run(
+            self._email_tab_keys("SPACE", "s"),
+            input_fn=scripted_input(["OPEN"]),
+        )
+        self.assertEqual(rc1, 0)
+        self.assertEqual(len(self.opened), 1)
+        rc2, output2 = self._run(
+            self._email_tab_keys("SPACE", "s"),
+            input_fn=scripted_input(["OPEN"]),
+        )
+        self.assertEqual(rc2, 0)
+        self.assertEqual(len(self.opened), 1)
+        self.assertIn("duplicate", output2)
+        self.assertEqual(len(self.db.history(self.profile.profile_id)), 1)
+        self.assertEqual(self._send_log_count(), 1)
+
+    def test_daily_limit_prevents_mailto_open_when_seeded(self):
+        for _ in range(5):
+            self.db.record_send()
+        rc, output = self._run(
+            self._email_tab_keys("SPACE", "s"),
+            input_fn=scripted_input(["OPEN"]),
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.opened, [])
+        self.assertIn("daily_limit", output)
         self.assertEqual(self.db.history(self.profile.profile_id), [])
+        self.assertEqual(self._send_log_count(), 5)
+
+    def test_open_fn_error_stops_without_marking_that_service(self):
+        calls = []
+
+        def failing_open(url):
+            calls.append(url)
+            if len(calls) == 2:
+                raise RuntimeError("no mail app")
+
+        rc, output = self._run(
+            self._email_tab_keys("SPACE", "DOWN", "SPACE", "s"),
+            input_fn=scripted_input(["OPEN"]),
+            open_fn=failing_open,
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(len(calls), 2)
+        self.assertIn("Could not open mail app", output)
+        rows = self.db.history(self.profile.profile_id)
+        self.assertEqual([row["service_id"] for row in rows], ["se-ratsit"])
+        self.assertEqual(rows[0]["state"], "sent")
+        self.assertEqual(self._send_log_count(), 1)
+
+    def test_open_mailto_selected_direct_empty_selection(self):
+        writes = []
+        result = _open_mailto_selected(
+            [],
+            self.profile,
+            self.db,
+            writes.append,
+            scripted_input([]),
+            open_fn=lambda url: None,
+        )
+        self.assertEqual(result, "No services selected (Space toggles)")
 
     def test_exception_restores_terminal(self):
         output = []
@@ -415,15 +473,42 @@ class TestTUI(unittest.TestCase):
                 self.db,
                 state_dir=self.state_dir,
                 input_fn=scripted_input([]),
-                getpass_fn=lambda prompt="": "pw",
                 open_fn=self.opened.append,
                 read_key=boom,
                 write=output.append,
-                sleep_fn=lambda seconds: None,
             )
         joined = "".join(output)
         self.assertIn("\x1b[?1049l", joined)
         self.assertIn("\x1b[?25h", joined)
+
+
+class TestOpenMailto(unittest.TestCase):
+    def test_windows_uses_startfile(self):
+        with patch.object(sys, "platform", "win32"):
+            with patch.object(os, "startfile", create=True) as startfile:
+                open_mailto("mailto:a@example.org")
+        startfile.assert_called_once_with("mailto:a@example.org")
+
+    def test_macos_uses_open(self):
+        with patch.object(sys, "platform", "darwin"):
+            with patch.object(subprocess, "Popen") as popen:
+                open_mailto("mailto:a@example.org")
+        popen.assert_called_once_with(["open", "mailto:a@example.org"])
+
+    def test_linux_uses_xdg_open(self):
+        with patch.object(sys, "platform", "linux"):
+            with patch.object(subprocess, "Popen") as popen:
+                open_mailto("mailto:a@example.org")
+        popen.assert_called_once_with(["xdg-open", "mailto:a@example.org"])
+
+    def test_linux_missing_xdg_open_falls_back_to_webbrowser(self):
+        with patch.object(sys, "platform", "linux"):
+            with patch.object(
+                subprocess, "Popen", side_effect=FileNotFoundError
+            ):
+                with patch("privacy_reclaim.tui.webbrowser.open") as wb_open:
+                    open_mailto("mailto:a@example.org")
+        wb_open.assert_called_once_with("mailto:a@example.org")
 
 
 if __name__ == "__main__":

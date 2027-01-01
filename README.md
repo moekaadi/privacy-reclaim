@@ -101,7 +101,10 @@ Run with no arguments in a terminal to open the interactive TUI with tabs
 Home, Sweden, Email and Profile. Arrow keys or Tab move between tabs and
 rows, Enter opens the manual guide (or edits a profile field), Space toggles
 email selection, `m` marks a manual service done, `s` previews selected
-email requests and requires typing `SEND` exactly, and `q` quits.
+email requests and requires typing `OPEN` exactly to hand them to your
+default mail app via `mailto:`, and `q` quits. The TUI does not ask for
+SMTP credentials or send mail itself; SMTP is CLI-only (see
+[Sending email](#sending-email-opt-in) below).
 
 1. Create your local profile (interactive; it asks for your name and email and
    optional city/postal code/country/birth year):
@@ -170,7 +173,12 @@ require a country flag. A country flag is required for preview and send runs.
 
 ## Sending email (opt-in)
 
-Preview is always the default. To actually send:
+There are two opt-in paths: the TUI hands each selected request to your
+default mail app with a `mailto:` link (press Send there), while the CLI
+`--send` path below sends directly over SMTP. SMTP, `settings.json` and the
+SMTP password prompt are CLI-only; the TUI never uses SMTP.
+
+Preview is always the default. To actually send from the CLI:
 
 1. Make sure an SMTP account is ready. The mailer accepts **only port 465
    (implicit TLS/SSL) or port 587 (STARTTLS)**, always with mandatory
@@ -239,8 +247,10 @@ sequential.
   python privacy_reclaim.py --confirm se-hitta
   ```
 
-`sent` only means your SMTP server accepted the message. It does not mean the
-broker received or read it, and it does not mean removal happened.
+For CLI SMTP sends, `sent` only means your SMTP server accepted the message.
+For TUI `mailto:` handoff it only means the URL was opened in your mail app.
+Neither means the broker received or read the message, and neither means
+removal happened.
 `removal_confirmed` is only set by your explicit `--confirm`.
 
 ## State location and permissions

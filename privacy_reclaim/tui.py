@@ -2,20 +2,19 @@
 
 from __future__ import annotations
 
-import getpass
-import json
+import os
+import subprocess
 import sys
-import time
 import webbrowser
 from pathlib import Path
 from typing import Callable
+from urllib.parse import quote
 
-from .mailer import SmtpConfig
 from .manual import render_guide
 from .profile import Profile, ProfileError, save_profile
 from .registry import Service
 from .state import StateDB
-from .templates import choose_language
+from .templates import choose_language, render_request
 from .tui_keys import read_key as default_read_key
 from .tui_render import (
     PROFILE_FIELD_LABELS,
@@ -26,7 +25,7 @@ from .tui_render import (
     sweden_lines,
     tab_bar,
 )
-from .workflow import execute_email, plan_requests, preview
+from .workflow import plan_requests, preview
 
 ENTER_ALT_SCREEN = "\x1b[?1049h\x1b[?25l"
 LEAVE_ALT_SCREEN = "\x1b[?25h\x1b[?1049l"
@@ -146,28 +145,30 @@ def _email_services(services: list[Service]) -> list[Service]:
     return [svc for svc in services if has_verified_email(svc)]
 
 
-def _load_settings(state_dir: Path) -> dict:
-    settings_path = Path(state_dir) / "settings.json"
-    if not settings_path.exists():
-        return {}
-    try:
-        data = json.loads(settings_path.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
+def open_mailto(url: str) -> None:
+    """Hand a mailto: URL to the OS default mail handler."""
+    if sys.platform.startswith("win"):
+        os.startfile(url)  # type: ignore[attr-defined]
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", url])
+    elif sys.platform.startswith("linux"):
+        try:
+            subprocess.Popen(["xdg-open", url])
+        except (FileNotFoundError, OSError):
+            webbrowser.open(url)
+    else:
+        webbrowser.open(url)
 
 
-def _send_selected(
+def _open_mailto_selected(
     checked_services: list[Service],
     p: Profile,
     db: StateDB,
-    state_dir: Path,
     write: Callable[[str], object],
     input_fn: Callable[[str], str],
-    getpass_fn: Callable[[str], str],
-    sleep_fn: Callable[[float], object],
+    open_fn: Callable[[str], object] = open_mailto,
 ) -> str:
-    """Preview checked services, require exact SEND, then execute email sends."""
+    """Preview checked services, require exact OPEN, then open mailto links."""
     if not checked_services:
         return "No services selected (Space toggles)"
 
@@ -182,47 +183,57 @@ def _send_selected(
     )
     if not email_plans:
         if skip_summary:
-            return f"No email requests to send: {skip_summary}"
-        return "No email requests to send"
+            return f"No email requests to open: {skip_summary}"
+        return "No email requests to open"
 
     write(preview(planned, p, "auto"))
     if skip_summary:
         write(f"Skipped: {skip_summary}\n")
 
     try:
-        typed = input_fn("Type SEND to authorize: ")
+        typed = input_fn(
+            f"Type OPEN to open {len(email_plans)} email(s) in your mail app, "
+            "or anything else to cancel: "
+        )
     except (EOFError, KeyboardInterrupt):
-        return "Send cancelled"
-    if typed != "SEND":
-        return "Send not authorized; nothing sent"
+        return "Not opened; nothing was marked"
+    if typed != "OPEN":
+        return "Not opened; nothing was marked"
 
-    settings = _load_settings(state_dir)
-    try:
-        host = settings.get("host") or input_fn("SMTP host: ").strip()
-        raw_port = settings.get("port")
-        if raw_port in (None, ""):
-            raw_port = input_fn("SMTP port (587): ") or "587"
+    opened = 0
+    for plan in email_plans:
+        lang = choose_language(plan.service, "auto")
+        subject, body = render_request(
+            plan.service, plan.pathway, p, lang
+        )
+        url = (
+            f"mailto:{plan.pathway.endpoint}"
+            f"?subject={quote(subject)}&body={quote(body)}"
+        )
         try:
-            port = int(raw_port)
-        except (TypeError, ValueError):
-            return "error: invalid SMTP port"
-        username = settings.get("username") or input_fn("SMTP username: ").strip()
-        password = getpass_fn("SMTP password: ")
-    except (EOFError, KeyboardInterrupt):
-        return "Send cancelled"
+            open_fn(url)
+        except Exception as exc:
+            if opened:
+                return (
+                    f"Could not open mail app: {type(exc).__name__}; "
+                    f"{opened} email(s) marked sent"
+                )
+            return (
+                f"Could not open mail app: {type(exc).__name__}; "
+                "nothing was marked"
+            )
+        db.record_request(
+            p.profile_id,
+            plan.service.id,
+            plan.service.country,
+            plan.pathway.type,
+            plan.pathway.endpoint,
+            state="sent",
+        )
+        db.record_send()
+        opened += 1
 
-    config = SmtpConfig(host, port, username)
-    result = execute_email(
-        email_plans, p, db, config, password, "auto", sleep_fn=sleep_fn
-    )
-    summary = (
-        f"{result.get('sent', 0)} sent, "
-        f"{result.get('delivery_uncertain', 0)} uncertain, "
-        f"{result.get('failed', 0)} failed"
-    )
-    if skip_summary:
-        return f"Skipped: {skip_summary}; {summary}"
-    return summary
+    return f"Opened {opened} email(s) in your mail app — press Send there"
 
 
 def run_tui(
@@ -231,11 +242,9 @@ def run_tui(
     db: StateDB,
     state_dir: Path,
     input_fn: Callable[[str], str] = input,
-    getpass_fn: Callable[[str], str] = getpass.getpass,
-    open_fn: Callable[[str], object] = webbrowser.open,
+    open_fn: Callable[[str], object] = open_mailto,
     read_key: Callable[[], str] = default_read_key,
     write: Callable[[str], object] = sys.stdout.write,
-    sleep_fn: Callable[[float], object] = time.sleep,
 ) -> int:
     """Run the interactive TUI. Always returns 0 on quit/EOF/interrupt."""
     tabs = ["Home", "Sweden", "Email", "Profile"]
@@ -296,7 +305,7 @@ def run_tui(
                         )
                     )
                     footer = (
-                        "Up/Down select · Space toggle · s preview & send · "
+                        "Up/Down select · Space toggle · s preview & open · "
                         "Left/Right/Tab switch tab · q quit"
                     )
                 else:  # Profile
@@ -368,15 +377,13 @@ def run_tui(
                     svc for svc in emails if svc.id in checked_emails
                 ]
                 write(LEAVE_ALT_SCREEN)
-                message = _send_selected(
+                message = _open_mailto_selected(
                     checked_services,
                     profile,
                     db,
-                    state_dir,
                     write,
                     input_fn,
-                    getpass_fn,
-                    sleep_fn,
+                    open_fn=open_fn,
                 )
                 write(ENTER_ALT_SCREEN)
                 continue
