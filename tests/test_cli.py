@@ -398,6 +398,32 @@ class TestCLI(unittest.TestCase):
                         mock_smtp.assert_not_called()
         self.assertNotIn("Traceback", err.getvalue())
 
+    def test_send_eof_at_smtp_host_prompt_cancels_cleanly(self):
+        """EOFError at SMTP host prompt → rc 0, clean cancel, no SMTP, no email rows."""
+        with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=True):
+            with patch(
+                'privacy_reclaim.cli.input',
+                side_effect=["SEND", EOFError("eof")],
+            ):
+                with patch('privacy_reclaim.cli.smtplib.SMTP') as mock_smtp:
+                    with patch('privacy_reclaim.cli.smtplib.SMTP_SSL') as mock_smtp_ssl:
+                        with contextlib.redirect_stderr(io.StringIO()) as err:
+                            return_code = main(
+                                ["--se", "--send"],
+                                registry_dir=self.fixtures_dir
+                            )
+        self.assertEqual(return_code, 0)
+        self.assertIn("Send cancelled", err.getvalue())
+        self.assertNotIn("Traceback", err.getvalue())
+        mock_smtp.assert_not_called()
+        mock_smtp_ssl.assert_not_called()
+        db = StateDB(Path(self.tmpdir) / "state.db")
+        try:
+            rows = db.history()
+        finally:
+            db.close()
+        self.assertEqual([r for r in rows if r["request_type"] == "email"], [])
+
     def test_second_run_skips_sent(self):
         """Full mocked send run, then second --se --send with SEND → duplicate skip, SMTP not called again."""
         self._write_settings()

@@ -117,7 +117,7 @@ Before opening a pull request:
       and `research/05-legal-framework.md` with labels (VERIFIED /
       INTERPRETATION / UNVERIFIED).
 - [ ] Run `python -m unittest discover -s tests -v` and
-      `tests/test_real_registries.py`; all tests pass.
+      `python -m unittest tests.test_real_registries -v`; all tests pass.
 - [ ] Registry changes include a research note/addendum in `research/02-04`
       with fetch results and dates.
 

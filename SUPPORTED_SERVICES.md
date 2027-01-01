@@ -2,7 +2,8 @@
 
 The MVP registry contains **15 verified services**: 5 in Sweden (SE), 5 in
 Denmark (DK) and 5 in the United States (US). The EU registry is reserved and
-empty (`--eu` prints "planned, no verified services yet").
+empty (the preview path prints "EU registry is planned but empty in MVP.";
+`--list` prints "EU: planned, no verified services yet").
 
 **All entries were last verified: 2027-01-01.** Each registry entry carries
 source URLs and verification dates (`registries/se.json`, `dk.json`,
@@ -26,7 +27,7 @@ directories.
 | `se-hitta` | Hitta | Hittapunktse AB (Fonecta Group Oy) | Guided manual: BankID self-service <https://hitta.se/kontakta-oss/ta-bort-kontaktsida> | Postal request with ID copy | None (no email published) | Utgivningsbevis (2004-06-23–2034-06-22); Hitta states GDPR does not apply to its published directory data; removal only from hitta.se, no propagation; BankID or written request required |
 | `se-eniro` | Eniro | Eniro Sverige AB (Eniro Group AB) | Guided manual: BankID self-service <https://uppdatera.eniro.se/person> | Private customer-service form <https://eniro.se/kundservice/privat> | None (DPO email obfuscated) | Utgivningsbevis (2009-11-04–2029-12-10); GDPR applicability contested; does not remove Skatteverket/telecom sources; sources address data from Valitive AB |
 | `se-ratsit` | Ratsit | Ratsit AB | **Email** `gdpr@ratsit.se` (verified) | BankID self-service <https://www.ratsit.se/tabort> (up to 24 h); contact form <https://www.ratsit.se/kontakt> | Verified | Utgivningsbevis (2007-03-08–2027-04-27 — re-check register after expiry); removal is from public search only; data may reappear; may result in blocking rather than true deletion |
-| `se-mrkoll` | Mrkoll | Nusvar AB | Guided manual: BankID full removal <https://mrkoll.se/om/ta-bort> (up to 24 h) | Partial hiding of phone/address <https://mrkoll.se/om/andra-uppgifter>; customer-service form <https://mrkoll.se/om/kundservice/> | None (email obfuscated) | Utgivningsbevis (2018-10-05–2028-10-04); IMY decision IMY-2025-11707 of 2026-11-03 (Art. 17) issued a reprimand — **appealable/under appeal, not final**; partial route is not full removal; company/court records separate |
+| `se-mrkoll` | Mrkoll | Nusvar AB | Guided manual: BankID full removal <https://mrkoll.se/om/ta-bort> (up to 24 h) | Partial hiding of phone/address <https://mrkoll.se/om/andra-uppgifter>; customer-service form <https://mrkoll.se/om/kundservice/> | None (email obfuscated) | Utgivningsbevis (2018-10-05–2028-10-04); IMY decision IMY-2025-11707 of 2026-11-03 (Art. 17) issued a reprimand — **appealable, not final; appeal status unconfirmed (2027-01-01)**; partial route is not full removal; company/court records separate |
 | `se-merinfo` | Merinfo | Merinfo Sverige AB | **Email** `info@merinfo.se` (verified) | Removal page <https://www.merinfo.se/ta-bort-mina-uppgifter> (JS-rendered; BankID) | Verified | Utgivningsbevis (2013-03-04–2033-03-23); company info cannot be removed; data mirrors source registers and may be re-fetched; no published handling time |
 
 ## Denmark

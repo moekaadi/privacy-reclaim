@@ -173,6 +173,33 @@ class TlsTests(MailerTestBase):
         smtp.login.assert_called_once_with(config.username, PASSWORD)
         smtp.quit.assert_called()
 
+    def test_starttls_reissues_ehlo_before_login(self) -> None:
+        events: list[str] = []
+        with mock.patch("smtplib.SMTP") as smtp_cls:
+            smtp = smtp_cls.return_value
+            smtp.ehlo.side_effect = lambda *a, **k: events.append("ehlo")
+            smtp.has_extn.side_effect = (
+                lambda name: events.append(f"has_extn:{name}") or True
+            )
+            smtp.starttls.side_effect = lambda *a, **k: events.append("starttls")
+            smtp.login.side_effect = lambda *a, **k: events.append("login")
+            smtp.send_message.side_effect = (
+                lambda *a, **k: (events.append("send_message"), {})[1]
+            )
+            result = send_message(CONFIG, PASSWORD, self.message)
+        self.assertEqual(result.status, "sent")
+        self.assertEqual(
+            events,
+            [
+                "ehlo",
+                "has_extn:starttls",
+                "starttls",
+                "ehlo",
+                "login",
+                "send_message",
+            ],
+        )
+
     def test_starttls_unsupported_fails_closed(self) -> None:
         with mock.patch("smtplib.SMTP") as smtp_cls:
             smtp = smtp_cls.return_value

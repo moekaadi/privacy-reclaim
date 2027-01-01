@@ -28,7 +28,7 @@ Files:
   prevention and persisted limits.
 - **`app.log`** — a redacted log file.
 - **`settings.json`** (optional, user-created) — SMTP `host`, `port` and
-  `username` only. The password is never stored.
+  `username` are read (extra keys are ignored). The password is never stored.
 
 To reset everything, delete the state directory. This also removes your
 request history and duplicate-prevention memory, so previously sent requests

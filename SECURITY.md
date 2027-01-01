@@ -77,8 +77,8 @@ permissions.
 - The SMTP password is requested with `getpass.getpass()` at send time. It is
   never written to disk, never logged, and is redacted from error details if
   it appears in an exception message.
-- `settings.json` may hold only `host`, `port` and `username`. There is no
-  password field.
+- Only `host`, `port` and `username` are read from `settings.json` (extra
+  keys are ignored). There is no password field.
 - Send failures record only the exception class name and SMTP code (for
   example `SMTPAuthenticationError (code 535)`), not the password.
 - Never put credentials, app passwords or real personal data in bug reports,

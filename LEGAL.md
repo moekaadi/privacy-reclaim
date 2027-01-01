@@ -138,12 +138,12 @@ Primary source: EUR-Lex consolidated text,
   2026,
   <https://imy.se/privatperson/dataskydd/imys-granskningar-av-soktjanster-ar-avslutade>
   (fetched 2027-01-01).
-- **NOT FINAL — appeal status.** The 3 November 2026 decisions are
-  **regulatory decisions, not final judgments**: they are appealable and were
-  **under appeal** as of the verification date; the final court position is
-  unresolved. IMY's Q&A says companies may appeal and, if they do, have two
-  months to comply after the court process ends if the orders stand. The
-  available decisions on 2027-01-01 were therefore not final.
+- **NOT FINAL — appeal status UNVERIFIED.** The 3 November 2026 decisions are
+  **regulatory decisions, not final judgments**: they are appealable, and
+  whether they have been appealed is **unconfirmed** as of 2027-01-01; the
+  final court position is unresolved. IMY's Q&A says companies may appeal and,
+  if they do, have two months to comply after the court process ends if the
+  orders stand. The available decisions on 2027-01-01 were therefore not final.
   (research/05 §2.3, "UNVERIFIED / residual risk".)
 - **VERIFIED.** Mediemyndigheten's updated guidance after the judgment states
   that a certificate **does not in itself decide** whether the GDPR applies;
@@ -409,8 +409,9 @@ Current law: Data Broker Registry / Delete Act, effective 1 January 2027,
 
 ## 8. Limitations and open questions
 
-1. **IMY's November 2026 decisions are under appeal and not final.** The
-   final court position is unresolved.
+1. **IMY's November 2026 decisions are not final.** They are appealable;
+   whether they have been appealed is unconfirmed as of 2027-01-01. The final
+   court position is unresolved.
 2. Whether a particular Swedish certificate-holding database is genuinely
    journalistic remains a case-by-case assessment after C‑199/24. The tool
    does not use a blanket "certificate = exempt" rule.

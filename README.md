@@ -219,8 +219,9 @@ email addresses (Krak/De Gule Sider `Privacy@krak.dk`, Paqle
 - Removal is not guaranteed. Many services only suppress or hide a listing,
   and data can reappear from public records (SPAR, CVR, US public records).
 - Swedish certificate holders: GDPR applicability is contested and
-  case-by-case after CJEU C-199/24; IMY's November 2026 decisions are under
-  appeal and not final. Templates request; they do not demand.
+  case-by-case after CJEU C-199/24; IMY's November 2026 decisions are
+  appealable and not final (appeal status unconfirmed as of 2027-01-01).
+  Templates request; they do not demand.
 - US opt-outs are mostly voluntary; statutory deletion rights depend on state,
   thresholds and exceptions.
 - The CLI cannot complete BankID/MitID/CAPTCHA/email-confirmation steps; those

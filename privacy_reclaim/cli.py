@@ -334,14 +334,18 @@ def main(argv: list[str] | None = None, registry_dir: Path | None = None) -> int
     
         # Get SMTP settings
         settings = _load_settings(state_dir)
-        host = settings.get("host") or input("SMTP host: ").strip()
         try:
-            port = int(settings.get("port") or input("SMTP port (587): ") or "587")
-        except (TypeError, ValueError):
-            _eprint("error: invalid SMTP port")
-            return 1
-        username = settings.get("username") or input("SMTP username: ").strip()
-        password = getpass.getpass("SMTP password: ")
+            host = settings.get("host") or input("SMTP host: ").strip()
+            try:
+                port = int(settings.get("port") or input("SMTP port (587): ") or "587")
+            except (TypeError, ValueError):
+                _eprint("error: invalid SMTP port")
+                return 1
+            username = settings.get("username") or input("SMTP username: ").strip()
+            password = getpass.getpass("SMTP password: ")
+        except (EOFError, KeyboardInterrupt):
+            _eprint("\nSend cancelled")
+            return 0
     
         config = SmtpConfig(host, port, username)
     

@@ -111,6 +111,9 @@ def send_message(
                 if not smtp.has_extn("starttls"):
                     return SendResult("failed", "starttls_unsupported")
                 smtp.starttls(context=ssl.create_default_context())
+                # RFC 3207: re-issue EHLO after STARTTLS so AUTH advertised
+                # only after TLS is discovered before login().
+                smtp.ehlo()
         except Exception as exc:
             return SendResult("failed", _detail(exc, password))
 
