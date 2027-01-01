@@ -189,6 +189,23 @@ class TestRun(unittest.TestCase):
         finally:
             sys.path[:] = saved_path
 
+    def test_main_forwards_args_when_piped(self):
+        repo_root = Path(self.tmpdir) / "fake_repo"
+        repo_root.mkdir()
+        saved_path = list(sys.path)
+        saved_argv = list(sys.argv)
+        try:
+            sys.argv = ["-", "--init"]
+            with patch.object(run_module, "fetch_and_extract",
+                              return_value=repo_root):
+                with patch.object(cli_module, "main", return_value=0) as mock_cli:
+                    rc = run_module.main()
+            self.assertEqual(rc, 0)
+            mock_cli.assert_called_once_with(["--init"])
+        finally:
+            sys.path[:] = saved_path
+            sys.argv[:] = saved_argv
+
     def test_cache_dir_env_override(self):
         override = Path(self.tmpdir) / "custom_cache"
         os.environ["PRIVACY_RECLAIM_CACHE"] = str(override)

@@ -91,8 +91,16 @@ def fetch_and_extract(
     return target
 
 
-def main() -> int:
-    """Fetch, extract and launch the interactive menu in-process."""
+def main(argv: list[str] | None = None) -> int:
+    """Fetch, extract and run the CLI (menu by default) in-process.
+
+    When launched through a pipe (``curl ... | python3 - [args]``) or
+    ``python -c`` the extra arguments are forwarded to the CLI, so the
+    one-line bootstrap can run ``--init`` and every other flag too.
+    """
+    if argv is None:
+        piped = bool(sys.argv) and sys.argv[0] in ("-", "-c")
+        argv = list(sys.argv[1:]) if piped else []
     try:
         print("Downloading privacy-reclaim...")
         repo_root = fetch_and_extract()
@@ -115,7 +123,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    return cli.main([])
+    return cli.main(argv)
 
 
 if __name__ == "__main__":

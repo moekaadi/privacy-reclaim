@@ -55,7 +55,22 @@ python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercont
 ```
 
 `run.py` downloads the repository to `~/.cache/privacy-reclaim` over HTTPS,
-extracts it safely and starts the menu. Trust note: this executes the
+extracts it safely and starts the menu. The first time, create your profile
+through the same link (add `--init`):
+
+Linux / macOS:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py | python3 - --init
+```
+
+Windows (cmd or PowerShell):
+
+```sh
+python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py').read())" --init
+```
+
+Trust note: this executes the
 repository's code fetched over HTTPS; `run.py` is short and auditable first.
 
 ### Or clone and run from the repository root
