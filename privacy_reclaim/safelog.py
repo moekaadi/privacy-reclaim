@@ -7,6 +7,7 @@ import os
 import re
 from pathlib import Path
 
+from . import paths
 from .profile import Profile
 
 LOGGER_NAME = "privacy_reclaim"
@@ -78,12 +79,7 @@ def setup_logging(
     also go to stderr. Every record is passed through ``redact`` so profile
     PII never reaches disk or the terminal.
     """
-    state_dir = Path(state_dir)
-    state_dir.mkdir(parents=True, exist_ok=True)
-    try:
-        os.chmod(state_dir, 0o700)
-    except OSError:
-        pass
+    state_dir = paths.ensure_state_dir(Path(state_dir))
 
     log_path = state_dir / LOG_FILENAME
     _open_secure_log(log_path)

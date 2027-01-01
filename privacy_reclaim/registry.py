@@ -310,7 +310,13 @@ def _build_service(data: dict) -> Service:
 
 
 def load_registry(country: str, directory: Path) -> list[Service]:
-    """Load and validate ``<directory>/<country>.json``."""
+    """Load and validate the registry file for ``country`` from ``directory``.
+
+    Two filename conventions are supported: ``<cc>.json`` (real registries in
+    ``registries/``) and ``registry_<cc>.json`` (test fixtures). Precedence is
+    deterministic: ``<cc>.json`` wins when both files exist in the same
+    directory.
+    """
     if country not in SUPPORTED_COUNTRIES:
         raise RegistryError(
             f"unsupported country code '{country}' "
@@ -319,6 +325,7 @@ def load_registry(country: str, directory: Path) -> list[Service]:
 
     # Real registries live in registries/<cc>.json; test fixtures use
     # tests/fixtures/registry_<cc>.json, so accept both names.
+    # Deterministic precedence: <cc>.json wins if both exist.
     directory_path = Path(directory)
     candidates = [
         directory_path / f"{country.lower()}.json",

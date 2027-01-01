@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from . import paths
 from .mailutil import sanitize_header, validate_address
 
 PROFILE_FILENAME = "profile.json"
@@ -141,12 +142,7 @@ def load_profile(state_dir: Path) -> Profile | None:
 
 def save_profile(p: Profile, state_dir: Path) -> None:
     """Write ``<state_dir>/profile.json`` with restrictive permissions (0600)."""
-    state_dir = Path(state_dir)
-    state_dir.mkdir(parents=True, exist_ok=True)
-    try:
-        os.chmod(state_dir, 0o700)
-    except OSError:
-        pass
+    state_dir = paths.ensure_state_dir(Path(state_dir))
 
     path = state_dir / PROFILE_FILENAME
     payload = json.dumps(p.to_dict(), indent=2, ensure_ascii=False) + "\n"

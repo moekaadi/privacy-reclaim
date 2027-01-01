@@ -98,6 +98,20 @@ class TestLoadRegistry(unittest.TestCase):
         with self.assertRaises(registry.RegistryError):
             registry.load_registry("DE", FIXTURES)
 
+    def test_load_registry_prefers_cc_json_over_registry_cc_json(self):
+        raw_plain = _load_raw("SE")
+        raw_plain["services"][0]["display_name"] = "Plain Filename Wins"
+        raw_prefixed = _load_raw("SE")
+        raw_prefixed["services"][0]["display_name"] = "Prefixed Filename Loses"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "se.json").write_text(json.dumps(raw_plain), encoding="utf-8")
+            (tmp_path / "registry_se.json").write_text(
+                json.dumps(raw_prefixed), encoding="utf-8"
+            )
+            services = registry.load_registry("SE", tmp_path)
+            self.assertEqual([s.display_name for s in services], ["Plain Filename Wins"])
+
 
 class TestValidateService(unittest.TestCase):
     def setUp(self):

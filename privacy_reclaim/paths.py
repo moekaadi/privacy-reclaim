@@ -31,15 +31,20 @@ def default_state_dir() -> Path:
     return home / ".privacy-reclaim"
 
 
-def ensure_state_dir() -> Path:
-    """Create the state directory with restrictive permissions (0700 best-effort)."""
-    state_dir = default_state_dir()
-    state_dir.mkdir(parents=True, exist_ok=True)
+def ensure_state_dir(state_dir: Path | None = None) -> Path:
+    """Create the state directory with restrictive permissions (0700 best-effort).
+
+    When ``state_dir`` is given it is used as-is (callers such as
+    ``profile.save_profile`` and ``safelog.setup_logging`` pass an explicit
+    directory); otherwise ``default_state_dir()`` is used.
+    """
+    directory = Path(state_dir) if state_dir is not None else default_state_dir()
+    directory.mkdir(parents=True, exist_ok=True)
     try:
-        os.chmod(state_dir, 0o700)
+        os.chmod(directory, 0o700)
     except OSError:
         pass
-    return state_dir
+    return directory
 
 
 def registry_dir() -> Path:
