@@ -30,32 +30,43 @@ brokers in Sweden, Denmark and the United States.
 ## Requirements and install
 
 - Python 3.11 or newer. Standard library only; install nothing else.
-- Clone or download this repository and run it from the repository root:
-
-```sh
-python privacy_reclaim.py --help
-```
+- Supported operating systems: Linux, Windows and macOS.
 
 No `pip install`, no virtual environment and no third-party dependency is
-needed. Supported operating systems: Linux, Windows and macOS.
+needed.
 
 ## Quick start
 
-Run with no arguments in a terminal to open the interactive Swedish menu:
+### Run directly from the link (no clone, no cd)
+
+Paste one command into your terminal and the interactive Swedish menu opens
+(requires the `main` branch to be pushed):
+
+Linux / macOS:
 
 ```sh
+curl -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py | python3 -
+```
+
+Windows (cmd or PowerShell):
+
+```sh
+python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py').read())"
+```
+
+`run.py` downloads the repository to `~/.cache/privacy-reclaim` over HTTPS,
+extracts it safely and starts the menu. Trust note: this executes the
+repository's code fetched over HTTPS; `run.py` is short and auditable first.
+
+### Or clone and run from the repository root
+
+```sh
+git clone https://github.com/moekaadi/privacy-reclaim
+cd privacy-reclaim
 python privacy_reclaim.py
 ```
 
-Or bootstrap without cloning (requires the `main` branch to be pushed):
-
-```sh
-Linux/macOS: curl -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py | python3 -
-Windows:     python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py').read())"
-```
-
-Trust note: piping runs the repository's code fetched over HTTPS; `run.py` is
-short and auditable before you run it.
+Run with no arguments in a terminal to open the interactive Swedish menu.
 
 1. Create your local profile (interactive; it asks for your name and email and
    optional city/postal code/country/birth year):
