@@ -145,19 +145,24 @@ def _email_services(services: list[Service]) -> list[Service]:
     return [svc for svc in services if has_verified_email(svc)]
 
 
+def _webbrowser_open(url: str) -> None:
+    if not webbrowser.open(url):
+        raise RuntimeError("could not open default mail app")
+
+
 def open_mailto(url: str) -> None:
     """Hand a mailto: URL to the OS default mail handler."""
     if sys.platform.startswith("win"):
         os.startfile(url)  # type: ignore[attr-defined]
     elif sys.platform == "darwin":
-        subprocess.Popen(["open", url])
+        subprocess.run(["open", url], check=True)
     elif sys.platform.startswith("linux"):
         try:
-            subprocess.Popen(["xdg-open", url])
-        except (FileNotFoundError, OSError):
-            webbrowser.open(url)
+            subprocess.run(["xdg-open", url], check=True)
+        except (FileNotFoundError, OSError, subprocess.CalledProcessError):
+            _webbrowser_open(url)
     else:
-        webbrowser.open(url)
+        _webbrowser_open(url)
 
 
 def _open_mailto_selected(
@@ -208,7 +213,7 @@ def _open_mailto_selected(
         )
         url = (
             f"mailto:{plan.pathway.endpoint}"
-            f"?subject={quote(subject)}&body={quote(body)}"
+            f"?subject={quote(subject, safe='')}&body={quote(body, safe='')}"
         )
         try:
             open_fn(url)

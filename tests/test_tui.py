@@ -293,10 +293,8 @@ class TestTUI(unittest.TestCase):
         finally:
             conn.close()
 
-    @staticmethod
-    def _parse_mailto(url):
-        self_check = url.startswith("mailto:")
-        assert self_check, url
+    def _parse_mailto(self, url):
+        self.assertTrue(url.startswith("mailto:"), url)
         parsed = urlparse(url)
         recipient = unquote(parsed.path)
         query = parse_qs(parsed.query, keep_blank_values=True)
@@ -360,8 +358,13 @@ class TestTUI(unittest.TestCase):
         body = query["body"][0]
         self.assertTrue(subject.strip())
         self.assertTrue(body.strip())
-        # Raw URL has no spaces; query values were percent-encoded.
-        self.assertNotIn("=", subject)
+        # Raw URL has no spaces and query values were strictly encoded.
+        raw_query = url.split("?", 1)[1]
+        self.assertNotIn(" ", raw_query)
+        self.assertIn("%20", raw_query)
+        raw_subject = raw_query.split("&", 1)[0].split("=", 1)[1]
+        self.assertNotIn(" ", raw_subject)
+        self.assertEqual(unquote(raw_subject), subject)
         self.assertIn("Merinfo", body)
         rows = self.db.history(self.profile.profile_id)
         self.assertEqual(len(rows), 1)
@@ -448,6 +451,24 @@ class TestTUI(unittest.TestCase):
         self.assertEqual(rows[0]["state"], "sent")
         self.assertEqual(self._send_log_count(), 1)
 
+    def test_real_open_mailto_failure_returns_clean_error_and_leaves_db(self):
+        with patch.object(sys, "platform", "linux"):
+            with patch.object(
+                subprocess, "run", side_effect=FileNotFoundError
+            ):
+                with patch(
+                    "privacy_reclaim.tui.webbrowser.open", return_value=False
+                ):
+                    rc, output = self._run(
+                        self._email_tab_keys("SPACE", "s"),
+                        input_fn=scripted_input(["OPEN"]),
+                        open_fn=open_mailto,
+                    )
+        self.assertEqual(rc, 0)
+        self.assertIn("Could not open mail app", output)
+        self.assertEqual(self.db.history(self.profile.profile_id), [])
+        self.assertEqual(self._send_log_count(), 0)
+
     def test_open_mailto_selected_direct_empty_selection(self):
         writes = []
         result = _open_mailto_selected(
@@ -491,24 +512,56 @@ class TestOpenMailto(unittest.TestCase):
 
     def test_macos_uses_open(self):
         with patch.object(sys, "platform", "darwin"):
-            with patch.object(subprocess, "Popen") as popen:
+            with patch.object(subprocess, "run") as run:
                 open_mailto("mailto:a@example.org")
-        popen.assert_called_once_with(["open", "mailto:a@example.org"])
+        run.assert_called_once_with(["open", "mailto:a@example.org"], check=True)
 
     def test_linux_uses_xdg_open(self):
         with patch.object(sys, "platform", "linux"):
-            with patch.object(subprocess, "Popen") as popen:
+            with patch.object(subprocess, "run") as run:
                 open_mailto("mailto:a@example.org")
-        popen.assert_called_once_with(["xdg-open", "mailto:a@example.org"])
+        run.assert_called_once_with(
+            ["xdg-open", "mailto:a@example.org"], check=True
+        )
 
     def test_linux_missing_xdg_open_falls_back_to_webbrowser(self):
         with patch.object(sys, "platform", "linux"):
             with patch.object(
-                subprocess, "Popen", side_effect=FileNotFoundError
+                subprocess, "run", side_effect=FileNotFoundError
             ):
-                with patch("privacy_reclaim.tui.webbrowser.open") as wb_open:
+                with patch(
+                    "privacy_reclaim.tui.webbrowser.open", return_value=True
+                ) as wb_open:
                     open_mailto("mailto:a@example.org")
         wb_open.assert_called_once_with("mailto:a@example.org")
+
+    def test_linux_failed_xdg_open_falls_back_to_webbrowser(self):
+        error = subprocess.CalledProcessError(1, ["xdg-open"])
+        with patch.object(sys, "platform", "linux"):
+            with patch.object(subprocess, "run", side_effect=error):
+                with patch(
+                    "privacy_reclaim.tui.webbrowser.open", return_value=True
+                ) as wb_open:
+                    open_mailto("mailto:a@example.org")
+        wb_open.assert_called_once_with("mailto:a@example.org")
+
+    def test_webbrowser_fallback_false_raises(self):
+        with patch.object(sys, "platform", "linux"):
+            with patch.object(
+                subprocess, "run", side_effect=FileNotFoundError
+            ):
+                with patch(
+                    "privacy_reclaim.tui.webbrowser.open", return_value=False
+                ):
+                    with self.assertRaises(RuntimeError):
+                        open_mailto("mailto:a@example.org")
+
+    def test_darwin_opener_failure_raises(self):
+        error = subprocess.CalledProcessError(1, ["open"])
+        with patch.object(sys, "platform", "darwin"):
+            with patch.object(subprocess, "run", side_effect=error):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    open_mailto("mailto:a@example.org")
 
 
 if __name__ == "__main__":

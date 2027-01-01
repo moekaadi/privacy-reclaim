@@ -13,7 +13,9 @@ brokers in Sweden, Denmark and the United States.
   with an empty registry). Every entry carries source URLs and a verification
   date.
 - Safe by default: a normal run only **previews** the requests it would make.
-  Sending email requires `--send`, an interactive terminal and typing `SEND`.
+  CLI SMTP sending requires `--send`, an interactive terminal and typing
+  `SEND`; TUI email handoff uses `s`, preview, and typing `OPEN` to open your
+  default mail app (the tool itself sends nothing and asks for no credentials).
 - A tracker: it keeps a local request history with duplicate prevention and
   persisted anti-spam limits.
 - A guide for manual removals (BankID/MitID self-service, web forms, unverified
@@ -216,8 +218,9 @@ sequential.
 
 ### Limits and duplicate prevention
 
-- Maximum **5 emails per run**, **5 emails per day**, and a minimum of
-  **60 seconds between sends**. Limits are persisted in the local state
+- Maximum **5 emails per run** and **5 emails per day**. A minimum of
+  **60 seconds between sends** applies to CLI SMTP sends; TUI `mailto:`
+  opens local compose windows. Limits are persisted in the local state
   database and survive restarts. `--limit N` may lower the per-run cap
   (1–5); values above 5 are rejected with exit code 2.
 - Duplicate requests are prevented per `(profile, endpoint, request type)`.
