@@ -114,6 +114,24 @@ class TestFrameScreen(unittest.TestCase):
             self.assertEqual(visible_len(line), 40)
         self.assertIn(colored, "\n".join(lines))
 
+    def test_footer_is_styled_in_normal_and_tiny_paths(self):
+        normal = frame_screen(["content"], "footer text", width=60, height=10)
+        normal_footer = next(line for line in normal if "footer text" in line)
+        self.assertIn("\x1b[1;33m", normal_footer)
+        self.assertIn("\x1b[0m", normal_footer)
+        self.assertIn("footer text", ANSI_RE.sub("", normal_footer))
+
+        tiny = frame_screen(["content"], "footer text", width=20, height=5)
+        tiny_footer = next(line for line in tiny if "footer" in line)
+        self.assertIn("\x1b[1;33m", tiny_footer)
+        self.assertIn("\x1b[0m", tiny_footer)
+        for line in normal + tiny:
+            self.assertLessEqual(visible_len(line), 60)
+        for line in normal:
+            self.assertEqual(visible_len(line), 60)
+        for line in tiny:
+            self.assertLessEqual(visible_len(line), 20)
+
     def test_tiny_terminal_fallback_still_returns_height_lines(self):
         for width, height in ((20, 5), (39, 10), (40, 9), (5, 1)):
             lines = frame_screen(["content"], "footer", width=width, height=height)

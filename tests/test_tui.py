@@ -596,6 +596,104 @@ class TestTUI(unittest.TestCase):
         self.assertEqual(len(self.opened), 2)
         self.assertEqual(self._send_log_count(), 2)
 
+    def test_language_prompt_stays_inside_alternate_screen(self):
+        rc, output = self._run(
+            ["RIGHT", "ENTER", "q"],
+            input_fn=scripted_input(["2"]),
+            size_fn=lambda: (80, 40),
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(output.count("\x1b[?1049h"), 1)
+        self.assertEqual(output.count("\x1b[?1049l"), 1)
+        self.assertTrue(output.endswith("\x1b[?25h\x1b[?1049l"))
+        before_leave = output.split("\x1b[?1049l")[0]
+        self.assertIn("1) Svenska  2) English", before_leave)
+        self.assertLess(
+            before_leave.index("\x1b[2J\x1b[H\x1b[?25h"),
+            before_leave.index("1) Svenska  2) English"),
+        )
+        self.assertIn("\x1b[?25l", before_leave)
+
+    def _recording_input(self, values, output, prompts):
+        base = scripted_input(values)
+
+        def _input(prompt=""):
+            snapshot = "".join(output)
+            prompts.append(
+                (prompt, snapshot.endswith("\x1b[?25h") or "\x1b[?25h" in snapshot.rsplit("\x1b[?25l", 1)[-1])
+            )
+            return base(prompt)
+
+        return _input
+
+    def test_email_preview_and_open_prompt_stay_inside_alternate_screen(self):
+        output = []
+        prompts = []
+        key_iter = iter(self._email_tab_keys("SPACE", "s"))
+
+        def next_key():
+            try:
+                return next(key_iter)
+            except StopIteration:
+                return "q"
+
+        rc = run_tui(
+            self.se_services,
+            self.profile,
+            self.db,
+            state_dir=self.state_dir,
+            input_fn=self._recording_input(["", "OPEN"], output, prompts),
+            open_fn=self.opened.append,
+            read_key=next_key,
+            write=output.append,
+        )
+        text = "".join(output)
+        self.assertEqual(rc, 0)
+        self.assertEqual(text.count("\x1b[?1049h"), 1)
+        self.assertEqual(text.count("\x1b[?1049l"), 1)
+        before_leave = text.split("\x1b[?1049l")[0]
+        self.assertIn("To: gdpr@se-ratsit.example.org", before_leave)
+        self.assertIn("Type OPEN", prompts[-1][0])
+        self.assertTrue(prompts[-1][1])
+        self.assertEqual(len(self.opened), 1)
+
+    def test_profile_edit_prompt_stays_inside_alternate_screen(self):
+        output = []
+        prompts = []
+        keys = iter(["RIGHT", "RIGHT", "RIGHT", "ENTER", "q"])
+
+        def next_key():
+            return next(keys)
+
+        rc = run_tui(
+            self.se_services,
+            self.profile,
+            self.db,
+            state_dir=self.state_dir,
+            input_fn=self._recording_input(["Ny Namn"], output, prompts),
+            open_fn=self.opened.append,
+            read_key=next_key,
+            write=output.append,
+        )
+        text = "".join(output)
+        self.assertEqual(rc, 0)
+        self.assertEqual(text.count("\x1b[?1049h"), 1)
+        self.assertEqual(text.count("\x1b[?1049l"), 1)
+        self.assertIn("name [Anna Exempelsson]: ", prompts[-1][0])
+        self.assertTrue(prompts[-1][1])
+        self.assertEqual(load_profile(self.state_dir).name, "Ny Namn")
+
+    def test_first_guide_open_prompts_and_cancel_opens_no_guide(self):
+        rc, output = self._run(
+            ["RIGHT", "ENTER", "q"],
+            input_fn=scripted_input(["q"]),
+            size_fn=lambda: (80, 40),
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(output.count("1) Svenska  2) English"), 1)
+        self.assertNotIn("Identity:", output)
+        self.assertIn("cancelled", output.lower())
+
     def test_exception_restores_terminal(self):
         output = []
 

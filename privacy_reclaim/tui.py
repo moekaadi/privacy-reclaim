@@ -32,6 +32,8 @@ from .workflow import plan_requests, preview
 ENTER_ALT_SCREEN = "\x1b[?1049h\x1b[?25l"
 LEAVE_ALT_SCREEN = "\x1b[?25h\x1b[?1049l"
 CLEAR_SCREEN = "\x1b[2J\x1b[H"
+SHOW_CURSOR = "\x1b[?25h"
+HIDE_CURSOR = "\x1b[?25l"
 
 DONE_STATES = ("manual_done", "removal_confirmed")
 
@@ -428,12 +430,14 @@ def run_tui(
                 if not checked_services:
                     message = "No services selected (Space toggles)"
                     continue
-                write(LEAVE_ALT_SCREEN)
                 if lang is None:
+                    write(CLEAR_SCREEN + SHOW_CURSOR)
                     lang = ask_language(input_fn, write=write)
+                    write(HIDE_CURSOR)
                 if lang is None:
                     message = "Language selection cancelled; nothing was marked"
                 else:
+                    write(CLEAR_SCREEN + SHOW_CURSOR)
                     message = _open_mailto_selected(
                         checked_services,
                         profile,
@@ -443,7 +447,7 @@ def run_tui(
                         lang=lang,
                         open_fn=open_fn,
                     )
-                write(ENTER_ALT_SCREEN)
+                    write(HIDE_CURSOR)
                 continue
 
             if key == "ENTER":
@@ -454,23 +458,23 @@ def run_tui(
                         message = f"{svc.id}: no manual pathway"
                     else:
                         if lang is None:
-                            write(LEAVE_ALT_SCREEN)
+                            write(CLEAR_SCREEN + SHOW_CURSOR)
                             lang = ask_language(input_fn, write=write)
-                            write(ENTER_ALT_SCREEN)
+                            write(HIDE_CURSOR)
                         if lang is None:
                             message = "Language selection cancelled; no guide opened"
                         else:
                             guide = (svc, pw)
                             message = ""
                 elif active == "Profile":
-                    write(LEAVE_ALT_SCREEN)
+                    write(CLEAR_SCREEN + SHOW_CURSOR)
                     profile, message = _edit_profile_field(
                         profile,
                         selections["Profile"],
                         state_dir,
                         input_fn,
                     )
-                    write(ENTER_ALT_SCREEN)
+                    write(HIDE_CURSOR)
                 continue
 
             if key == "ESC":

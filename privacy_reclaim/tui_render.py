@@ -24,6 +24,7 @@ PROFILE_FIELD_LABELS = (
 _ACTIVE_TAB_STYLE = "\x1b[7m"
 _RESET_STYLE = "\x1b[0m"
 _TITLE_STYLE = "\x1b[1;36m"
+_FOOTER_STYLE = "\x1b[1;33m"
 _ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
 
@@ -71,7 +72,7 @@ def frame_screen(
         rows.extend(content[:capacity])
         while len(rows) < height - 1:
             rows.append("")
-        rows.append(footer)
+        rows.append(_FOOTER_STYLE + footer + _RESET_STYLE)
         rows = rows[:height]
         while len(rows) < height:
             rows.append("")
@@ -92,7 +93,8 @@ def frame_screen(
         text = content[idx] if idx < len(content) else ""
         row = "| " + _fit(text, inner) + " |"
         lines.append(row)
-    lines.append("| " + _fit(footer, inner) + " |")
+    styled_footer = _FOOTER_STYLE + _fit(footer, inner) + _RESET_STYLE
+    lines.append("| " + styled_footer + " |")
     lines.append(border)
     return [_fit(line, width) for line in lines[:height]]
 
