@@ -466,15 +466,15 @@ class TestCLI(unittest.TestCase):
                     self.assertTrue(profile_path.exists())
 
 
-    def test_zero_args_tty_enters_menu(self):
-        """Zero args on a TTY -> run_menu called once with services/profile/db, rc 0."""
+    def test_zero_args_tty_enters_tui(self):
+        """Zero args on a TTY -> run_tui called once with services/profile/db and state_dir, rc 0."""
         with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=True):
             with patch('privacy_reclaim.cli.sys.stdout.isatty', return_value=True):
-                with patch('privacy_reclaim.cli.run_menu', return_value=0) as mock_menu:
+                with patch('privacy_reclaim.cli.run_tui', return_value=0) as mock_tui:
                     return_code = main([], registry_dir=self.fixtures_dir)
         self.assertEqual(return_code, 0)
-        mock_menu.assert_called_once()
-        args, _kwargs = mock_menu.call_args
+        mock_tui.assert_called_once()
+        args, kwargs = mock_tui.call_args
         self.assertEqual(len(args), 3)
         services, profile, db = args
         expected_ids = [s.id for s in load_registry("SE", self.fixtures_dir)]
@@ -482,16 +482,17 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(profile.name, "Anna Exempelsson")
         self.assertEqual(profile.email, "anna.exempelsson@example.com")
         self.assertIsInstance(db, StateDB)
+        self.assertEqual(kwargs.get("state_dir"), Path(self.tmpdir))
 
     def test_zero_args_non_tty_exits_2(self):
-        """Zero args on non-TTY -> rc 2, run_menu not called, no input() blocking."""
+        """Zero args on non-TTY -> rc 2, run_tui not called, no input() blocking."""
         with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=False):
             with patch('privacy_reclaim.cli.sys.stdout.isatty', return_value=False):
-                with patch('privacy_reclaim.cli.run_menu') as mock_menu:
+                with patch('privacy_reclaim.cli.run_tui') as mock_tui:
                     with contextlib.redirect_stderr(io.StringIO()) as err:
                         return_code = main([], registry_dir=self.fixtures_dir)
         self.assertEqual(return_code, 2)
-        mock_menu.assert_not_called()
+        mock_tui.assert_not_called()
         self.assertIn("error", err.getvalue().lower())
 
     def test_zero_args_no_profile_exits_1(self):
@@ -501,11 +502,11 @@ class TestCLI(unittest.TestCase):
             profile_path.unlink()
         with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=True):
             with patch('privacy_reclaim.cli.sys.stdout.isatty', return_value=True):
-                with patch('privacy_reclaim.cli.run_menu') as mock_menu:
+                with patch('privacy_reclaim.cli.run_tui') as mock_tui:
                     with contextlib.redirect_stderr(io.StringIO()) as err:
                         return_code = main([], registry_dir=self.fixtures_dir)
         self.assertEqual(return_code, 1)
-        mock_menu.assert_not_called()
+        mock_tui.assert_not_called()
         self.assertIn("--init", err.getvalue())
 
     def test_zero_args_corrupt_registry_exits_1(self):
@@ -515,11 +516,11 @@ class TestCLI(unittest.TestCase):
         (bad_dir / "se.json").write_text("{not valid json", encoding="utf-8")
         with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=True):
             with patch('privacy_reclaim.cli.sys.stdout.isatty', return_value=True):
-                with patch('privacy_reclaim.cli.run_menu') as mock_menu:
+                with patch('privacy_reclaim.cli.run_tui') as mock_tui:
                     with contextlib.redirect_stderr(io.StringIO()) as err:
                         return_code = main([], registry_dir=bad_dir)
         self.assertEqual(return_code, 1)
-        mock_menu.assert_not_called()
+        mock_tui.assert_not_called()
         self.assertIn("error", err.getvalue().lower())
         self.assertNotIn("Traceback", err.getvalue())
 
