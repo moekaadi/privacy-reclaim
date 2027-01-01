@@ -94,7 +94,7 @@ _SE_TEXT = {
     "en": {
         "greeting": "Hello,",
         "intro": (
-            "I am contacting you with a polite, voluntary request to remove or "
+            "I am contacting you for a voluntary request to remove or "
             "block the information about me in your service."
         ),
         "about": "The information concerns the service {display_name} ({company_name}).",

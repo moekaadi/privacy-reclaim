@@ -70,7 +70,7 @@ def mark_done(
 ) -> None:
     """Advance a service toward done based on its latest state, without StateError."""
     row = latest.get(service.id)
-    if row is None:
+    if row is None or row["state"] == "failed":
         pathway = manual_pathway(service)
         request_type = pathway.type if pathway is not None else "manual_form"
         endpoint = pathway.endpoint if pathway is not None else service.website
@@ -220,7 +220,7 @@ def _open_mailto_selected(
     lang: str = "sv",
     open_fn: Callable[[str], object] = open_mailto,
 ) -> str:
-    """Preview checked services, require exact OPEN, then open mailto links."""
+    """Preview checked services, require OPEN or 1, then open mailto links."""
     if not checked_services:
         return "No services selected (Space toggles)"
 
@@ -244,12 +244,12 @@ def _open_mailto_selected(
 
     try:
         typed = input_fn(
-            f"Type OPEN to open {len(email_plans)} email(s) in your mail app, "
-            "or anything else to cancel: "
+            f"Press 1 or type OPEN to open {len(email_plans)} email(s) in your "
+            "mail app, or anything else to cancel: "
         )
     except (EOFError, KeyboardInterrupt):
         return "Not opened; nothing was marked"
-    if typed != "OPEN":
+    if typed is None or str(typed).strip().lower() not in ("open", "1", "y", "yes", "o"):
         return "Not opened; nothing was marked"
 
     opened = 0
@@ -441,10 +441,9 @@ def run_tui(
                 if not checked_services:
                     message = "No services selected (Space toggles)"
                     continue
-                if lang is None:
-                    write(CLEAR_SCREEN + SHOW_CURSOR)
-                    lang = ask_language(input_fn, write=write)
-                    write(HIDE_CURSOR)
+                write(CLEAR_SCREEN + SHOW_CURSOR)
+                lang = ask_language(input_fn, write=write)
+                write(HIDE_CURSOR)
                 if lang is None:
                     message = "Language selection cancelled; nothing was marked"
                 else:
@@ -468,10 +467,9 @@ def run_tui(
                     if pw is None:
                         message = f"{svc.id}: no manual pathway"
                     else:
-                        if lang is None:
-                            write(CLEAR_SCREEN + SHOW_CURSOR)
-                            lang = ask_language(input_fn, write=write)
-                            write(HIDE_CURSOR)
+                        write(CLEAR_SCREEN + SHOW_CURSOR)
+                        lang = ask_language(input_fn, write=write)
+                        write(HIDE_CURSOR)
                         if lang is None:
                             message = "Language selection cancelled; no guide opened"
                         else:

@@ -217,14 +217,14 @@ class TestTUI(unittest.TestCase):
         self.assertIn("Opened", output)
         self.assertIn("Identity:", output)
 
-    def test_language_prompt_once_and_header_indicator(self):
+    def test_language_prompt_each_action_and_header_indicator(self):
         rc, output = self._run(
             ["RIGHT", "ENTER", "ESC", "ENTER", "ESC", "q"],
-            input_fn=scripted_input([""]),
+            input_fn=scripted_input(["", ""]),
             size_fn=lambda: (80, 40),
         )
         self.assertEqual(rc, 0)
-        self.assertEqual(output.count("1) Svenska  2) English"), 1)
+        self.assertEqual(output.count("1) Svenska  2) English"), 2)
         self.assertIn("Language: Svenska", output)
         self.assertIn("Guide för manuell borttagning", output)
 
@@ -306,6 +306,25 @@ class TestTUI(unittest.TestCase):
         messages = []
         mark_done(svc4, self.profile, self.db, latest, messages.append)
         self.assertEqual(self._latest_state(svc4.id), "manual_done")
+
+    def test_mark_done_after_failed_email_marks_manual_done(self):
+        self.db.record_request(
+            self.profile.profile_id,
+            "se-hitta",
+            "SE",
+            "self_service",
+            "https://se-hitta.example.org/remove",
+            state="failed",
+        )
+        self.assertEqual(self._latest_state("se-hitta"), "failed")
+        rc, output = self._run(
+            ["RIGHT", "ENTER", "m", "ESC", "q"],
+            input_fn=scripted_input([""]),
+            size_fn=lambda: (80, 40),
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(self._latest_state("se-hitta"), "manual_done")
+        self.assertIn("marked manual_done", output)
 
     def test_profile_edit_saves_new_name(self):
         rc, output = self._run(
@@ -401,7 +420,7 @@ class TestTUI(unittest.TestCase):
         merinfo = next(line for line in frame.splitlines() if "Merinfo" in line)
         self.assertIn("[x]", ratsit)
         self.assertIn("[ ]", merinfo)
-        self.assertNotIn("Type OPEN", output)
+        self.assertNotIn("Press 1 or type OPEN", output)
         self.assertEqual(self.db.history(self.profile.profile_id), [])
         self.assertEqual(self._send_log_count(), 0)
 
@@ -413,7 +432,7 @@ class TestTUI(unittest.TestCase):
     def test_cancel_text_does_not_open_or_write_rows(self):
         rc, output = self._run(
             self._email_tab_keys("SPACE", "s"),
-            input_fn=scripted_input(["", "open"]),
+            input_fn=scripted_input(["", "nope"]),
         )
         self.assertEqual(rc, 0)
         self.assertEqual(self.opened, [])
@@ -586,15 +605,26 @@ class TestTUI(unittest.TestCase):
         self.assertIn("Language: English", output)
         self.assertEqual(self._latest_state("se-ratsit"), "sent")
 
-    def test_email_second_action_does_not_reprompt_language(self):
+    def test_email_second_action_reprompts_language(self):
         rc, output = self._run(
             self._email_tab_keys("SPACE", "s", "SPACE", "DOWN", "SPACE", "s"),
-            input_fn=scripted_input(["2", "OPEN", "OPEN"]),
+            input_fn=scripted_input(["2", "OPEN", "1", "OPEN"]),
         )
         self.assertEqual(rc, 0)
-        self.assertEqual(output.count("1) Svenska  2) English"), 1)
+        self.assertEqual(output.count("1) Svenska  2) English"), 2)
         self.assertEqual(len(self.opened), 2)
         self.assertEqual(self._send_log_count(), 2)
+
+    def test_email_open_accepts_one_as_confirmation(self):
+        rc, output = self._run(
+            self._email_tab_keys("SPACE", "s"),
+            input_fn=scripted_input(["", "1"]),
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(len(self.opened), 1)
+        self.assertEqual(self._latest_state("se-ratsit"), "sent")
+        self.assertEqual(self._send_log_count(), 1)
+        self.assertIn("Opened 1 email(s)", output)
 
     def test_language_prompt_stays_inside_alternate_screen(self):
         rc, output = self._run(
@@ -653,7 +683,7 @@ class TestTUI(unittest.TestCase):
         self.assertEqual(text.count("\x1b[?1049l"), 1)
         before_leave = text.split("\x1b[?1049l")[0]
         self.assertIn("To: gdpr@se-ratsit.example.org", before_leave)
-        self.assertIn("Type OPEN", prompts[-1][0])
+        self.assertIn("Press 1 or type OPEN", prompts[-1][0])
         self.assertTrue(prompts[-1][1])
         self.assertEqual(len(self.opened), 1)
 
