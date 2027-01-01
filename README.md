@@ -48,11 +48,21 @@ Linux / macOS:
 curl -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py | python3 -
 ```
 
-Windows (cmd or PowerShell):
+Windows (PowerShell):
 
-```sh
-python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py').read())"
+```powershell
+curl.exe -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py -o run.py; python run.py
 ```
+
+Windows (cmd):
+
+```bat
+curl.exe -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py -o run.py && python run.py
+```
+
+Note for Windows: avoid `python -c "…urlopen…exec…"` one-liners — antivirus
+software flags in-memory download-and-execute as malware. Saving `run.py` and
+running it as a normal script avoids that.
 
 `run.py` downloads the repository to `~/.cache/privacy-reclaim` over HTTPS,
 extracts it safely and starts the menu. The first time, create your profile
@@ -64,10 +74,16 @@ Linux / macOS:
 curl -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py | python3 - --init
 ```
 
-Windows (cmd or PowerShell):
+Windows (PowerShell):
 
-```sh
-python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py').read())" --init
+```powershell
+curl.exe -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py -o run.py; python run.py --init
+```
+
+Windows (cmd):
+
+```bat
+curl.exe -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py -o run.py && python run.py --init
 ```
 
 Trust note: this executes the
