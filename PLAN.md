@@ -266,7 +266,7 @@ Request types: `email`, `manual_form`, `self_service`.
   - `templates.render_request(service: Service, pathway: Pathway, p: Profile, lang: str) -> tuple[str, str]` (subject, body; plain text UTF-8)
 
 **Content rules (exact):**
-- Subject pattern: ` Begäran om borttagning av personuppgifter – {name}` (sv) / `Anmodning om sletning af personoplysninger – {name}` (da) / `Request for removal of personal information – {name}` (en). Name sanitized via `mailutil.sanitize_header`.
+- Subject pattern: `Begäran om borttagning av personuppgifter – {name}` (sv) / `Anmodning om sletning af personoplysninger – {name}` (da) / `Request for removal of personal information – {name}` (en). Name sanitized via `mailutil.sanitize_header`.
 - Body: courteous, ≤ ~250 words; identifies user with name + email (+ optional city/postal/birth year only if present); states the specific request per `service.rights`; gives a contact email for reply; no threats, no legal demands beyond applicable rights.
 - **SE variant:** voluntary removal/blocking first; one conditional sentence referencing GDPR Art. 17 "i den mån GDPR är tillämplig på er behandling" + Art. 12(3) one-month response; service with `rights` containing `gdpr_art17_imy_2026` (MrKoll) additionally cites IMY's 3 Nov 2026 decision factually (no threat language).
 - **DK variant:** GDPR Art. 17 request, Art. 21(2) objection where `rights` includes marketing; mentions one-month deadline (Art. 12(3)); notes user will use official secure verification if required (never offers ID by email).
@@ -292,7 +292,7 @@ Request types: `email`, `manual_form`, `self_service`.
   - `mailer.SmtpConfig` dataclass: `host: str`, `port: int`, `username: str`
   - `mailer.SendResult` dataclass: `status: str` (`sent|delivery_uncertain|failed`), `detail: str` (non-sensitive: exception class name + SMTP code only, NEVER body/PII)
   - `mailer.build_message(p: Profile, to_addr: str, subject: str, body: str) -> email.message.EmailMessage` (From = p.email, To = to_addr, Subject sanitized, Date + Message-ID via email.utils, MIME text/plain UTF-8, no CC/BCC)
-  - `mailer.send_message(config: SmtpConfig, password: str, message: EmailMessage, sleep_fn=time.sleep) -> SendResult`
+  - `mailer.send_message(config: SmtpConfig, password: str, message: EmailMessage) -> SendResult` (no pacing here — the 60s interval is owned by workflow, Task 8)
 
 **Send algorithm (exact):**
 1. Validate `to_addr` and From via `mailutil.validate_address`; sanitize subject; any failure → `SendResult("failed", ...)` BEFORE creating any SMTP object.
