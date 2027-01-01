@@ -71,16 +71,15 @@ def fetch_and_extract(
     try:
         with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
             _validate_members(tar)
-            try:
+            if hasattr(tarfile, "data_filter"):
                 tar.extractall(temp_root, filter="data")
-            except TypeError:  # Python < 3.12 has no filter parameter
+            else:
                 tar.extractall(temp_root)
 
         entries = list(temp_root.iterdir())
-        if len(entries) == 1 and entries[0].is_dir():
-            extracted = entries[0]
-        else:
-            extracted = temp_root
+        if len(entries) != 1 or not entries[0].is_dir():
+            raise ValueError("unexpected archive layout")
+        extracted = entries[0]
 
         target = target_dir / extracted.name
         if target.exists():
@@ -101,7 +100,8 @@ def main() -> int:
     except (OSError, tarfile.TarError, ValueError) as exc:
         print(
             "error: could not download or extract privacy-reclaim "
-            f"({type(exc).__name__}); check your network connection",
+            f"({type(exc).__name__}); check your network connection "
+            "or the downloaded archive",
             file=sys.stderr,
         )
         return 1

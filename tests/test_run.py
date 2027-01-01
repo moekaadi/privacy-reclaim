@@ -33,6 +33,10 @@ def _make_tarball(entries):
                 info.type = tarfile.SYMTYPE
                 info.linkname = data
                 tar.addfile(info)
+            elif kind == "hardlink":
+                info.type = tarfile.LNKTYPE
+                info.linkname = data
+                tar.addfile(info)
     return buf.getvalue()
 
 
@@ -109,13 +113,43 @@ class TestRun(unittest.TestCase):
         for entries in cases:
             data = _make_tarball(entries)
             dest = Path(self.tmpdir) / "dest_unsafe"
-            with self.assertRaises(Exception):
+            with self.assertRaises(ValueError):
                 run_module.fetch_and_extract(
                     dest=dest,
                     urlopen=lambda url, d=data: _FakeResponse(d),
                 )
             self.assertFalse((Path(self.tmpdir) / "evil").exists())
             self.assertFalse((dest / "privacy-reclaim-main").exists())
+
+    def test_hardlink_member_rejected(self):
+        data = _make_tarball([
+            ("privacy-reclaim-main", "dir", None),
+            ("privacy-reclaim-main/marker.txt", "file", "ok"),
+            ("privacy-reclaim-main/hard", "hardlink",
+             "privacy-reclaim-main/marker.txt"),
+        ])
+        dest = Path(self.tmpdir) / "dest_hardlink"
+        with self.assertRaises(ValueError):
+            run_module.fetch_and_extract(
+                dest=dest,
+                urlopen=lambda url: _FakeResponse(data),
+            )
+        self.assertFalse((dest / "privacy-reclaim-main").exists())
+
+    def test_multi_root_archive_rejected(self):
+        data = _make_tarball([
+            ("privacy-reclaim-main", "dir", None),
+            ("privacy-reclaim-main/marker.txt", "file", "ok"),
+            ("other-root", "dir", None),
+            ("other-root/evil.txt", "file", "nope"),
+        ])
+        dest = Path(self.tmpdir) / "dest_multi"
+        with self.assertRaises(ValueError):
+            run_module.fetch_and_extract(
+                dest=dest,
+                urlopen=lambda url: _FakeResponse(data),
+            )
+        self.assertFalse(dest.exists() and any(dest.iterdir()))
 
     def test_download_failure_clean_error(self):
         def failing_urlopen(url):

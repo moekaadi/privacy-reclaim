@@ -16,15 +16,6 @@ _FILTERS = ("all", "todo", "done")
 _HEADER = "Commands: N open · d N done · f filter · q quit"
 
 
-def _removal_url(service: Service) -> str | None:
-    """Return the first self-service URL, else first manual form URL, else None."""
-    for pathway_type in ("self_service", "manual_form"):
-        for pathway in service.pathways:
-            if pathway.type == pathway_type:
-                return pathway.endpoint
-    return None
-
-
 def _manual_pathway(service: Service):
     """Return the first manual-capable pathway (self_service or manual_form)."""
     for pathway_type in ("self_service", "manual_form"):
@@ -32,6 +23,12 @@ def _manual_pathway(service: Service):
             if pathway.type == pathway_type:
                 return pathway
     return None
+
+
+def _removal_url(service: Service) -> str | None:
+    """Return the first self-service URL, else first manual form URL, else None."""
+    pw = _manual_pathway(service)
+    return pw.endpoint if pw else None
 
 
 def _latest_states(db: StateDB, profile_id: str) -> dict[str, dict]:
@@ -95,9 +92,6 @@ def run_menu(
                     print_fn(f"Invalid service number: {number!r}")
                     continue
                 _mark_done(services[index - 1], p, db, latest, print_fn)
-                continue
-            if command == "d":
-                print_fn("Invalid command: specify a service number, e.g. d 1")
                 continue
             try:
                 index = int(command)

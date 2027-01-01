@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from privacy_reclaim.cli import main
 from privacy_reclaim.profile import Profile, save_profile
+from privacy_reclaim.registry import load_registry
 from privacy_reclaim.state import StateDB
 from privacy_reclaim.mailer import SendResult
 
@@ -466,13 +467,21 @@ class TestCLI(unittest.TestCase):
 
 
     def test_zero_args_tty_enters_menu(self):
-        """Zero args on a TTY with profile -> run_menu called once, rc 0."""
+        """Zero args on a TTY -> run_menu called once with services/profile/db, rc 0."""
         with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=True):
             with patch('privacy_reclaim.cli.sys.stdout.isatty', return_value=True):
                 with patch('privacy_reclaim.cli.run_menu', return_value=0) as mock_menu:
                     return_code = main([], registry_dir=self.fixtures_dir)
         self.assertEqual(return_code, 0)
         mock_menu.assert_called_once()
+        args, _kwargs = mock_menu.call_args
+        self.assertEqual(len(args), 3)
+        services, profile, db = args
+        expected_ids = [s.id for s in load_registry("SE", self.fixtures_dir)]
+        self.assertEqual([s.id for s in services], expected_ids)
+        self.assertEqual(profile.name, "Anna Exempelsson")
+        self.assertEqual(profile.email, "anna.exempelsson@example.com")
+        self.assertIsInstance(db, StateDB)
 
     def test_zero_args_non_tty_exits_2(self):
         """Zero args on non-TTY -> rc 2, run_menu not called, no input() blocking."""

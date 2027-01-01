@@ -64,8 +64,8 @@ short and auditable before you run it.
 python privacy_reclaim.py --init
 ```
 
-2. Preview requests for a country (this is the **default** — no emails are
-   sent):
+2. Preview requests for a country (dry-run is the default for request
+   commands — no emails are sent):
 
 ```sh
 python privacy_reclaim.py --se
