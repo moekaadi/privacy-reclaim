@@ -273,6 +273,7 @@ Request types: `email`, `manual_form`, `self_service`.
 - **US variant:** opt-out/suppression request; ONE conditional sentence: if the service is a CCPA business, treat as deletion request under Cal. Civ. Code § 1798.105; NO GDPR references.
 - No template ever asks for or includes personnummer/CPR/SSN; no template includes the SMTP password or full address unless profile has it.
 - Unknown lang → `TemplateError`.
+- **Jurisdiction×language matrix (fix-round ruling, binding):** the legal-content variant derives ONLY from `service.country`/jurisdiction; `lang` selects the translation. All 3 variants exist in sv, da and en (9 template bodies). A US service NEVER receives GDPR wording in any language; the SE variant keeps voluntary-first + conditional GDPR in any language; the DK variant keeps Art. 17/21 + deadline in any language.
 
 - [ ] **Step 1: Failing tests** — `test_choose_language_auto_and_override`; `test_sv_contains_conditional_gdpr_and_voluntary`; `test_mrkoll_variant_cites_imy` (fixture service with the right flag); `test_da_mentions_art17_and_deadline`; `test_us_no_gdpr_mention` (assert "GDPR" not in body, "1798.105" present); `test_no_sensitive_id_strings` (assert none of "personnummer", "CPR", "SSN" appear as requests for data); `test_subject_sanitized_rejects_crlf` (profile name with `\r\n` → ValueError); `test_optional_fields_omitted_when_absent`; `test_unknown_language_raises`.
 - [ ] **Step 2:** Run → FAIL.
