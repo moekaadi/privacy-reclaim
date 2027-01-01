@@ -9,7 +9,7 @@ brokers in Sweden, Denmark and the United States.
 **It is:**
 
 - A local CLI over the Python standard library only (no third-party packages).
-- A registry-driven tool: 15 verified services (5 SE, 5 DK, 5 US; EU reserved
+- A registry-driven tool: 25 verified services (15 SE, 5 DK, 5 US; EU reserved
   with an empty registry). Every entry carries source URLs and a verification
   date.
 - Safe by default: a normal run only **previews** the requests it would make.
@@ -281,11 +281,13 @@ contains:
 
 ## Supported services and legal notes
 
-See [SUPPORTED_SERVICES.md](SUPPORTED_SERVICES.md) for the 15 registered
+See [SUPPORTED_SERVICES.md](SUPPORTED_SERVICES.md) for the registered
 services, re-verification dates and limitations, and [LEGAL.md](LEGAL.md) for
-the legal framework and source URLs. Email sending is available only for
-verified email routes (Ratsit, Merinfo, Proff, Whitepages, Spokeo,
-BeenVerified); most other removals are guided manual workflows. Unverified
+the legal framework and source URLs. Services with a self-service route
+(BankID/MitID) are always manual, even when an email is also published.
+Email handoff is available only for verified email routes without a
+self-service route; the rest are guided manual workflows. Additional Swedish
+entries are documented in `research/06-sweden-additional-brokers.md`. Unverified
 email addresses (Krak/De Gule Sider `Privacy@krak.dk`, Paqle
 `gdpr@paqle.com`) are manual-only until re-verified and are never sent to.
 

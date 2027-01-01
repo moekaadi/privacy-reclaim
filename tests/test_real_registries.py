@@ -25,14 +25,19 @@ class RealRegistryTests(unittest.TestCase):
                 self.assertIsInstance(services, list)
 
     def test_mvp_counts(self) -> None:
-        self.assertEqual(len(load_registry("SE", REGISTRY_DIR)), 5)
+        self.assertEqual(len(load_registry("SE", REGISTRY_DIR)), 15)
         self.assertEqual(len(load_registry("DK", REGISTRY_DIR)), 5)
         self.assertEqual(len(load_registry("US", REGISTRY_DIR)), 5)
         self.assertEqual(len(load_registry("EU", REGISTRY_DIR)), 0)
 
     def test_mvp_service_ids(self) -> None:
         expected = {
-            "SE": {"se-hitta", "se-eniro", "se-ratsit", "se-mrkoll", "se-merinfo"},
+            "SE": {
+                "se-hitta", "se-eniro", "se-ratsit", "se-mrkoll", "se-merinfo",
+                "se-mantal", "se-upplysning", "se-birthday", "se-lexbase",
+                "se-krimfup", "se-fuplex", "se-verifiera", "se-biluppgifter",
+                "se-fordonssok", "se-truecaller",
+            },
             "DK": {
                 "dk-krak",
                 "dk-degulesider",
@@ -77,7 +82,10 @@ class RealRegistryTests(unittest.TestCase):
                     self.assertEqual(
                         service.default_language, expected_language[country]
                     )
-                    self.assertEqual(service.status, "active")
+                    if service.id == "se-upplysning":
+                        self.assertEqual(service.status, "inactive")
+                    else:
+                        self.assertEqual(service.status, "active")
                     self.assertEqual(service.canonical_id, service.canonical_id.lower())
                     for pathway in service.pathways:
                         self.assertTrue(pathway.source_url.startswith("https://"))

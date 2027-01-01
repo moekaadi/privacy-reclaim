@@ -10,14 +10,18 @@
       "privacy_policy_url": "https://hitta.se/din-integritet",
       "company_name": "Hittapunktse AB",
       "company_group": "Fonecta Group Oy",
-      "aliases": ["Hitta.se"],
+      "aliases": [
+        "Hitta.se"
+      ],
       "pathways": [
         {
           "id": "self-service-bankid",
           "type": "self_service",
           "endpoint": "https://hitta.se/kontakta-oss/ta-bort-kontaktsida",
           "verified": true,
-          "identity_required": ["bankid"],
+          "identity_required": [
+            "bankid"
+          ],
           "steps": [
             "Open the Hitta removal page and search for your contact page.",
             "Verify your identity with Mobile BankID.",
@@ -28,7 +32,9 @@
           "verified_date": "2027-01-01"
         }
       ],
-      "rights": ["gdpr-art-17"],
+      "rights": [
+        "gdpr-art-17"
+      ],
       "jurisdiction": "SE",
       "default_language": "sv",
       "limitations": [
@@ -38,9 +44,18 @@
         "No customer-service email address is published on hitta.se; the policy only offers a support form/chat and postal address."
       ],
       "sources": [
-        {"url": "https://hitta.se/din-integritet", "date": "2027-01-01"},
-        {"url": "https://hitta.se/kontakta-oss/ta-bort-kontaktsida", "date": "2027-01-01"},
-        {"url": "https://support.hitta.se/faq/dölj-alla-mina-uppgifter-från-hitta.se", "date": "2027-01-01"}
+        {
+          "url": "https://hitta.se/din-integritet",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://hitta.se/kontakta-oss/ta-bort-kontaktsida",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://support.hitta.se/faq/dölj-alla-mina-uppgifter-från-hitta.se",
+          "date": "2027-01-01"
+        }
       ],
       "last_verified": "2027-01-01",
       "status": "active"
@@ -54,14 +69,18 @@
       "privacy_policy_url": "https://eniro.se/hjalp/villkor/integritetspolicy",
       "company_name": "Eniro Sverige AB",
       "company_group": "Eniro Group AB (publ)",
-      "aliases": ["Eniro.se"],
+      "aliases": [
+        "Eniro.se"
+      ],
       "pathways": [
         {
           "id": "self-service-bankid",
           "type": "self_service",
           "endpoint": "https://uppdatera.eniro.se/person",
           "verified": true,
-          "identity_required": ["bankid"],
+          "identity_required": [
+            "bankid"
+          ],
           "steps": [
             "Open Eniro's self-service page for private persons.",
             "Search for your profile and log in with BankID.",
@@ -76,7 +95,9 @@
           "type": "manual_form",
           "endpoint": "https://eniro.se/kundservice/privat",
           "verified": true,
-          "identity_required": ["record-details"],
+          "identity_required": [
+            "record-details"
+          ],
           "steps": [
             "Open the private customer-service form.",
             "Describe your removal request and provide details to identify your record.",
@@ -87,7 +108,10 @@
           "verified_date": "2027-01-01"
         }
       ],
-      "rights": ["gdpr-art-17", "gdpr-art-21"],
+      "rights": [
+        "gdpr-art-17",
+        "gdpr-art-21"
+      ],
       "jurisdiction": "SE",
       "default_language": "sv",
       "limitations": [
@@ -96,9 +120,18 @@
         "The DPO email in the privacy policy is obfuscated; no email endpoint is recorded and the customer-service form or BankID self-service must be used."
       ],
       "sources": [
-        {"url": "https://eniro.se/hjalp/villkor/integritetspolicy", "date": "2027-01-01"},
-        {"url": "https://eniro.se/hjalp/personsok", "date": "2027-01-01"},
-        {"url": "https://eniro.se/kundservice/privat", "date": "2027-01-01"}
+        {
+          "url": "https://eniro.se/hjalp/villkor/integritetspolicy",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://eniro.se/hjalp/personsok",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://eniro.se/kundservice/privat",
+          "date": "2027-01-01"
+        }
       ],
       "last_verified": "2027-01-01",
       "status": "active"
@@ -112,7 +145,9 @@
       "privacy_policy_url": "https://ratsit.se/info/personuppgiftspolicy",
       "company_name": "Ratsit AB",
       "company_group": "Ratsit AB",
-      "aliases": ["Ratsit.se"],
+      "aliases": [
+        "Ratsit.se"
+      ],
       "pathways": [
         {
           "id": "email-gdpr",
@@ -130,7 +165,9 @@
           "type": "self_service",
           "endpoint": "https://www.ratsit.se/tabort",
           "verified": true,
-          "identity_required": ["bankid"],
+          "identity_required": [
+            "bankid"
+          ],
           "steps": [
             "Open 'Ta bort dig från Ratsit'.",
             "Identify yourself with BankID.",
@@ -145,7 +182,9 @@
           "type": "manual_form",
           "endpoint": "https://www.ratsit.se/kontakt",
           "verified": true,
-          "identity_required": ["record-details"],
+          "identity_required": [
+            "record-details"
+          ],
           "steps": [
             "Open the Ratsit contact form.",
             "Enter your contact details and describe the removal request.",
@@ -156,7 +195,10 @@
           "verified_date": "2027-01-01"
         }
       ],
-      "rights": ["gdpr-art-17", "gdpr-art-21"],
+      "rights": [
+        "gdpr-art-17",
+        "gdpr-art-21"
+      ],
       "jurisdiction": "SE",
       "default_language": "sv",
       "limitations": [
@@ -166,9 +208,18 @@
         "A GDPR erasure request may result in blocking rather than true deletion of the underlying record."
       ],
       "sources": [
-        {"url": "https://ratsit.se/info/personuppgiftspolicy", "date": "2027-01-01"},
-        {"url": "https://www.ratsit.se/tabort", "date": "2027-01-01"},
-        {"url": "https://www.ratsit.se/info/om-ratsit/lagar-och-juridik", "date": "2027-01-01"}
+        {
+          "url": "https://ratsit.se/info/personuppgiftspolicy",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://www.ratsit.se/tabort",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://www.ratsit.se/info/om-ratsit/lagar-och-juridik",
+          "date": "2027-01-01"
+        }
       ],
       "last_verified": "2027-01-01",
       "status": "active"
@@ -182,14 +233,18 @@
       "privacy_policy_url": "https://mrkoll.se/om/integritetspolicy/",
       "company_name": "Nusvar AB",
       "company_group": "Nusvar AB",
-      "aliases": ["Mrkoll.se"],
+      "aliases": [
+        "Mrkoll.se"
+      ],
       "pathways": [
         {
           "id": "self-service-bankid",
           "type": "self_service",
           "endpoint": "https://mrkoll.se/om/ta-bort",
           "verified": true,
-          "identity_required": ["bankid"],
+          "identity_required": [
+            "bankid"
+          ],
           "steps": [
             "Open 'Ta bort dig från Mrkoll'.",
             "Identify yourself with BankID.",
@@ -204,7 +259,9 @@
           "type": "self_service",
           "endpoint": "https://mrkoll.se/om/andra-uppgifter",
           "verified": true,
-          "identity_required": ["bankid"],
+          "identity_required": [
+            "bankid"
+          ],
           "steps": [
             "Open 'Ändra uppgifter'.",
             "Log in with Mobile BankID.",
@@ -219,7 +276,9 @@
           "type": "manual_form",
           "endpoint": "https://mrkoll.se/om/kundservice/",
           "verified": true,
-          "identity_required": ["record-details"],
+          "identity_required": [
+            "record-details"
+          ],
           "steps": [
             "Open Mrkoll customer service.",
             "Describe the removal or correction request.",
@@ -230,7 +289,10 @@
           "verified_date": "2027-01-01"
         }
       ],
-      "rights": ["gdpr-art-17", "gdpr_art17_imy_2026"],
+      "rights": [
+        "gdpr-art-17",
+        "gdpr_art17_imy_2026"
+      ],
       "jurisdiction": "SE",
       "default_language": "sv",
       "limitations": [
@@ -241,10 +303,22 @@
         "Company info and court records are separate; removing the person profile may not remove all court-related records."
       ],
       "sources": [
-        {"url": "https://mrkoll.se/om/integritetspolicy/", "date": "2027-01-01"},
-        {"url": "https://mrkoll.se/om/ta-bort", "date": "2027-01-01"},
-        {"url": "https://mrkoll.se/om/utgivningsbevis", "date": "2027-01-01"},
-        {"url": "https://imy.se/tillsyner/nusvar-ab2", "date": "2027-01-01"}
+        {
+          "url": "https://mrkoll.se/om/integritetspolicy/",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://mrkoll.se/om/ta-bort",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://mrkoll.se/om/utgivningsbevis",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://imy.se/tillsyner/nusvar-ab2",
+          "date": "2027-01-01"
+        }
       ],
       "last_verified": "2027-01-01",
       "status": "active"
@@ -258,7 +332,9 @@
       "privacy_policy_url": "https://merinfo.se/integritetspolicy",
       "company_name": "Merinfo Sverige AB",
       "company_group": "Merinfo Sverige AB",
-      "aliases": ["Merinfo.se"],
+      "aliases": [
+        "Merinfo.se"
+      ],
       "pathways": [
         {
           "id": "email-info",
@@ -276,7 +352,9 @@
           "type": "self_service",
           "endpoint": "https://www.merinfo.se/ta-bort-mina-uppgifter",
           "verified": true,
-          "identity_required": ["bankid"],
+          "identity_required": [
+            "bankid"
+          ],
           "steps": [
             "Open Merinfo's 'Ta bort mig från Merinfo.se' page in a browser.",
             "Follow the removal flow and verify with BankID if prompted.",
@@ -287,7 +365,9 @@
           "verified_date": "2027-01-01"
         }
       ],
-      "rights": ["gdpr-art-17"],
+      "rights": [
+        "gdpr-art-17"
+      ],
       "jurisdiction": "SE",
       "default_language": "sv",
       "limitations": [
@@ -298,9 +378,649 @@
         "Merinfo holds a utgivningsbevis (permit 2013-03-04 to 2033-03-23) and states GDPR does not apply where it conflicts with YGL."
       ],
       "sources": [
-        {"url": "https://merinfo.se/integritetspolicy", "date": "2027-01-01"},
-        {"url": "https://www.merinfo.se/om", "date": "2027-01-01"},
-        {"url": "https://www.merinfo.se/ta-bort-mina-uppgifter", "date": "2027-01-01"}
+        {
+          "url": "https://merinfo.se/integritetspolicy",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://www.merinfo.se/om",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://www.merinfo.se/ta-bort-mina-uppgifter",
+          "date": "2027-01-01"
+        }
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "se-mantal",
+      "canonical_id": "se-mantal",
+      "display_name": "Mantal",
+      "country": "SE",
+      "website": "https://mantal.se",
+      "privacy_policy_url": "https://mantal.se/ta-bort",
+      "company_name": "Devdash AB",
+      "company_group": "Devdash AB",
+      "aliases": [
+        "Mantal.se"
+      ],
+      "pathways": [
+        {
+          "id": "manual-form-removal",
+          "type": "manual_form",
+          "endpoint": "https://mantal.se/ta-bort",
+          "verified": true,
+          "identity_required": [
+            "record-details"
+          ],
+          "steps": [
+            "Open the 'Ta bort uppgift' form.",
+            "Provide the page URL about you plus name, personal identity number or date of birth and email address.",
+            "Submit and open the verification link sent to your email; the editorial team reviews the request."
+          ],
+          "notes": "Official removal/correction form. No BankID; verification is by email link. Page states requests are not published and are reviewed by the editor. No standalone privacy policy was found; /ta-bort is labelled 'Personuppgifter'.",
+          "source_url": "https://mantal.se/ta-bort",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": [
+        "gdpr-art-17"
+      ],
+      "jurisdiction": "SE",
+      "default_language": "sv",
+      "limitations": [
+        "Publishes under YGL with utgivningsbevis nr 2026-051 (permit until July 2036 per bortlistad.se); removal is a voluntary editorial decision, not a GDPR erasure right.",
+        "No separate privacy policy found; /ta-bort is the only personal-data page.",
+        "Removal is from Mantal only and does not propagate to source registers or other sites.",
+        "Requires email-link confirmation; no BankID bypass."
+      ],
+      "sources": [
+        {
+          "url": "https://bortlistad.se/soksajter",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://bortlistad.se/guider/mantal",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://mantal.se/ta-bort",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://mantal.se/utgivare",
+          "date": "2027-01-01"
+        }
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "se-upplysning",
+      "canonical_id": "se-upplysning",
+      "display_name": "Upplysning.se",
+      "country": "SE",
+      "website": "https://www.upplysning.se",
+      "privacy_policy_url": "https://selfservice.upplysning.se/",
+      "company_name": "Upplysning Checknode AB",
+      "company_group": "Upplysning Checknode AB",
+      "aliases": [
+        "Upplysning"
+      ],
+      "pathways": [
+        {
+          "id": "self-service-bankid",
+          "type": "self_service",
+          "endpoint": "https://selfservice.upplysning.se/",
+          "verified": true,
+          "identity_required": [
+            "bankid"
+          ],
+          "steps": [
+            "Open the selfservice.upplysning.se GDPR portal.",
+            "Log in with BankID.",
+            "Submit the erasure/access request through the portal."
+          ],
+          "notes": "Official GDPR portal linked from upplysning.se/kontakta-oss. The live page only describes member personal-data handling and offers BankID login; the post-login removal flow was not accessible without logging in. Bortlistad's guide also points to this portal.",
+          "source_url": "https://selfservice.upplysning.se/",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": [
+        "gdpr-art-17"
+      ],
+      "jurisdiction": "SE",
+      "default_language": "sv",
+      "limitations": [
+        "On 2027-01-01 upplysning.se states the service is paused and all search is disconnected; search-result removal may be moot until it resumes.",
+        "No standalone privacy policy found; the only official personal-data page is the BankID self-service portal.",
+        "The portal states it only processes data for registered members; whether it also handles removal of published search records is UNKNOWN.",
+        "BankID is required; privacy-reclaim cannot complete BankID.",
+        "Utgivningsbevis until June 2028 per bortlistad.se."
+      ],
+      "sources": [
+        {
+          "url": "https://bortlistad.se/soksajter",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://bortlistad.se/guider/upplysning",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://www.upplysning.se/",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://www.upplysning.se/kontakta-oss",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://selfservice.upplysning.se/",
+          "date": "2027-01-01"
+        }
+      ],
+      "last_verified": "2027-01-01",
+      "status": "inactive"
+    },
+    {
+      "id": "se-birthday",
+      "canonical_id": "se-birthday",
+      "display_name": "Birthday.se",
+      "country": "SE",
+      "website": "https://www.birthday.se",
+      "privacy_policy_url": "https://www.birthday.se/integritet",
+      "company_name": "Birthday AB",
+      "company_group": "Birthday AB",
+      "aliases": [
+        "Birthday"
+      ],
+      "pathways": [
+        {
+          "id": "email-removal",
+          "type": "email",
+          "endpoint": "info@birthday.se",
+          "verified": true,
+          "identity_required": [
+            "record-details"
+          ],
+          "steps": [
+            "Email info@birthday.se and request removal/correction of your data.",
+            "State your name, date of birth and a link to your profile; follow the further instructions in the reply."
+          ],
+          "notes": "Official /personuppgifter page says to email the contact address for removal instructions. The address is Cloudflare-obfuscated; decoded locally to info@birthday.se. The privacy policy also lists the same address.",
+          "source_url": "https://www.birthday.se/personuppgifter",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": [
+        "gdpr-art-17"
+      ],
+      "jurisdiction": "SE",
+      "default_language": "sv",
+      "limitations": [
+        "Birthday AB publishes under YGL with a utgivningsbevis (until April 2030 per bortlistad.se) and states GDPR does not apply where it conflicts with YGL, including the right to erasure.",
+        "Removal is an individual assessment; no self-service or BankID route exists.",
+        "Persons with protected identity are not published.",
+        "Removal is from Birthday.se only and does not propagate to source registers."
+      ],
+      "sources": [
+        {
+          "url": "https://bortlistad.se/soksajter",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://bortlistad.se/guider/birthday",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://www.birthday.se/personuppgifter",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://www.birthday.se/integritet",
+          "date": "2027-01-01"
+        }
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "se-lexbase",
+      "canonical_id": "se-lexbase",
+      "display_name": "Lexbase",
+      "country": "SE",
+      "website": "https://www.lexbase.se",
+      "privacy_policy_url": "https://www.lexbase.se/integrity",
+      "company_name": "Legal Newsdesk Sweden AB",
+      "company_group": "Legal Newsdesk Sweden AB",
+      "aliases": [
+        "Lexbase.se"
+      ],
+      "pathways": [
+        {
+          "id": "email-privacy",
+          "type": "email",
+          "endpoint": "info@lexbase.se",
+          "verified": true,
+          "identity_required": [
+            "record-details"
+          ],
+          "steps": [
+            "Email info@lexbase.se with your name, date of birth and links or case references you want reviewed.",
+            "Wait for the editorial reply."
+          ],
+          "notes": "Email is published in Lexbase's privacy policy and used by bortlistad's guide. The policy states that YGL-protected published content cannot be changed, deleted or blocked under GDPR; contact is for privacy questions and non-YGL account data.",
+          "source_url": "https://www.lexbase.se/integrity",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": [
+        "gdpr-art-17"
+      ],
+      "jurisdiction": "SE",
+      "default_language": "sv",
+      "limitations": [
+        "Legal Newsdesk Sweden AB publishes under YGL with a utgivningsbevis (until May 2033 per bortlistad.se); its privacy policy says GDPR erasure rights do not apply to published content.",
+        "Removal of court articles is an editorial request, not a guaranteed erasure; no self-service route exists.",
+        "Only account/subscription data is covered by GDPR.",
+        "Removal from Lexbase does not remove the underlying court record or other sites."
+      ],
+      "sources": [
+        {
+          "url": "https://bortlistad.se/soksajter",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://bortlistad.se/guider/lexbase",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://www.lexbase.se/integrity",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://www.lexbase.se/kontakta-oss",
+          "date": "2027-01-01"
+        }
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "se-krimfup",
+      "canonical_id": "se-krimfup",
+      "display_name": "Krimfup",
+      "country": "SE",
+      "website": "https://www.krimfup.se",
+      "privacy_policy_url": "https://www.krimfup.se/privacy",
+      "company_name": "Fuplex AB",
+      "company_group": "Fuplex AB",
+      "aliases": [
+        "Krimfup.se"
+      ],
+      "pathways": [
+        {
+          "id": "email-contact",
+          "type": "email",
+          "endpoint": "kontakt@krimfup.se",
+          "verified": true,
+          "identity_required": [
+            "record-details"
+          ],
+          "steps": [
+            "Email kontakt@krimfup.se with your name, date of birth and links to the articles you want reviewed.",
+            "Wait for the editorial reply."
+          ],
+          "notes": "Address is published in the site footer and used by bortlistad's guide (Cloudflare-obfuscated on the page, decoded locally). The privacy policy routes GDPR requests for account data by post to Fuplex AB and says published content is handled as an editorial matter by the editor-in-chief.",
+          "source_url": "https://www.krimfup.se/privacy",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": [
+        "gdpr-art-17"
+      ],
+      "jurisdiction": "SE",
+      "default_language": "sv",
+      "limitations": [
+        "Fuplex AB publishes Krimfup under YGL with a utgivningsbevis (until June 2032 per bortlistad.se); GDPR does not apply to the protected publication.",
+        "Published judgments and preliminary investigation material may not be removable; no self-service route exists.",
+        "Krimfup and Fuplex are separate sites of the same company and must be requested separately.",
+        "Removal from Krimfup does not remove the underlying court record or other sites."
+      ],
+      "sources": [
+        {
+          "url": "https://bortlistad.se/soksajter",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://bortlistad.se/guider/krimfup",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://www.krimfup.se/privacy",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://www.krimfup.se/",
+          "date": "2027-01-01"
+        }
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "se-fuplex",
+      "canonical_id": "se-fuplex",
+      "display_name": "Fuplex",
+      "country": "SE",
+      "website": "https://fuplex.se",
+      "privacy_policy_url": "https://fuplex.se/integritetspolicy",
+      "company_name": "Fuplex AB",
+      "company_group": "Fuplex AB",
+      "aliases": [
+        "Fuplex.se"
+      ],
+      "pathways": [
+        {
+          "id": "email-customer-service",
+          "type": "email",
+          "endpoint": "kundtjanst@fuplex.se",
+          "verified": true,
+          "identity_required": [
+            "record-details"
+          ],
+          "steps": [
+            "Email kundtjanst@fuplex.se with your name, date of birth and links or document references you want reviewed.",
+            "Wait for the customer-service/editorial reply."
+          ],
+          "notes": "Email is published in the official privacy policy (section 9). No dedicated removal form was found. The policy states Fuplex holds a utgivningsbevis and that YGL-protected content is not subject to GDPR erasure.",
+          "source_url": "https://fuplex.se/integritetspolicy",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": [
+        "gdpr-art-17"
+      ],
+      "jurisdiction": "SE",
+      "default_language": "sv",
+      "limitations": [
+        "Fuplex AB holds a utgivningsbevis for Fuplex (until January 2035 per bortlistad.se); YGL-protected documents are not subject to GDPR erasure.",
+        "The privacy policy only addresses account/website data; removal of judgments/FUP is a separate editorial request and not guaranteed.",
+        "No self-service or BankID route exists.",
+        "Fuplex and Krimfup must be requested separately even though both are run by Fuplex AB."
+      ],
+      "sources": [
+        {
+          "url": "https://bortlistad.se/soksajter",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://bortlistad.se/guider/fuplex",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://fuplex.se/integritetspolicy",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://fuplex.se/",
+          "date": "2027-01-01"
+        }
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "se-verifiera",
+      "canonical_id": "se-verifiera",
+      "display_name": "Verifiera",
+      "country": "SE",
+      "website": "https://www.verifiera.se",
+      "privacy_policy_url": "https://www.verifiera.se/integritetspolicy/",
+      "company_name": "Verifiera AB",
+      "company_group": "Verifiera AB",
+      "aliases": [
+        "Verifiera.se",
+        "Nyhetsbyrån Verifiera"
+      ],
+      "pathways": [
+        {
+          "id": "email-customer-service",
+          "type": "email",
+          "endpoint": "kundtjanst@verifiera.se",
+          "verified": true,
+          "identity_required": [
+            "record-details"
+          ],
+          "steps": [
+            "Email kundtjanst@verifiera.se with your name, date of birth and links or case references to review.",
+            "Wait for the reply."
+          ],
+          "notes": "Address is published as the data-controller contact in the official privacy policy and used by bortlistad's guide. No dedicated removal page was found. The policy states the site holds a utgivningsbevis and is protected under YGL.",
+          "source_url": "https://www.verifiera.se/integritetspolicy/",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": [
+        "gdpr-art-17"
+      ],
+      "jurisdiction": "SE",
+      "default_language": "sv",
+      "limitations": [
+        "Bortlistad.se lists Verifiera's permit status as 'Bevis: inte angivet'; the official privacy policy says Verifiera holds a utgivningsbevis and that YGL limits GDPR rights. Permit details remain UNVERIFIED.",
+        "Removal of published judgments/indictments is an editorial request and not guaranteed; no self-service route exists.",
+        "Verifiera AB is the same company that operates boolag.se; the privacy policy also covers account data.",
+        "Removal from Verifiera does not remove the underlying court record or other sites."
+      ],
+      "sources": [
+        {
+          "url": "https://bortlistad.se/soksajter",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://bortlistad.se/guider/verifiera",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://www.verifiera.se/integritetspolicy/",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://www.verifiera.se/",
+          "date": "2027-01-01"
+        }
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "se-biluppgifter",
+      "canonical_id": "se-biluppgifter",
+      "display_name": "Biluppgifter.se",
+      "country": "SE",
+      "website": "https://biluppgifter.se",
+      "privacy_policy_url": "https://biluppgifter.se/integritetspolicy/",
+      "company_name": "Biluppgifter Sverige AB",
+      "company_group": "Biluppgifter Sverige AB",
+      "aliases": [
+        "Biluppgifter"
+      ],
+      "pathways": [
+        {
+          "id": "email-privacy",
+          "type": "email",
+          "endpoint": "info@biluppgifter.se",
+          "verified": true,
+          "identity_required": [
+            "record-details"
+          ],
+          "steps": [
+            "Email info@biluppgifter.se with your name, date of birth and the vehicles/records you want removed.",
+            "Follow any instruction to send a signed written request to the postal address."
+          ],
+          "notes": "Address is published in the official privacy policy (Cloudflare-obfuscated, decoded locally) and used by bortlistad's guide. The policy says access/erasure requests should be a written, signed request sent to Biluppgifter Sverige AB.",
+          "source_url": "https://biluppgifter.se/integritetspolicy/",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": [
+        "gdpr-art-17"
+      ],
+      "jurisdiction": "SE",
+      "default_language": "sv",
+      "limitations": [
+        "Biluppgifter publishes under YGL with a utgivningsbevis (until September 2034 per bortlistad.se); the policy says GDPR does not apply to the protected database.",
+        "No dedicated removal form or BankID route; the policy asks for a written, signed request.",
+        "Vehicle owner data comes from Transportstyrelsen; removal from Biluppgifter does not change the official vehicle register.",
+        "Removal may be a block/hide rather than deletion."
+      ],
+      "sources": [
+        {
+          "url": "https://bortlistad.se/soksajter",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://bortlistad.se/guider/biluppgifter",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://biluppgifter.se/integritetspolicy/",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://biluppgifter.se/",
+          "date": "2027-01-01"
+        }
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "se-fordonssok",
+      "canonical_id": "se-fordonssok",
+      "display_name": "Fordonssök",
+      "country": "SE",
+      "website": "https://fordonssok.se",
+      "privacy_policy_url": "https://fordonssok.se/om/villkor/integritetspolicy",
+      "company_name": "Nordic Vehicle Database AS",
+      "company_group": "Nordic Vehicle Database AS",
+      "aliases": [
+        "Fordonssök.se"
+      ],
+      "pathways": [
+        {
+          "id": "email-privacy",
+          "type": "email",
+          "endpoint": "kontakt@fordonssok.se",
+          "verified": true,
+          "identity_required": [
+            "record-details"
+          ],
+          "steps": [
+            "Email kontakt@fordonssok.se and request access, correction or erasure of your data.",
+            "Identify yourself as requested so the controller can verify the requestor."
+          ],
+          "notes": "Address is published on the official contact page and in the privacy policy footer (Cloudflare-obfuscated, decoded locally); also used by bortlistad's guide. The privacy policy says the requestor must identify themselves and that replies target 30 days.",
+          "source_url": "https://fordonssok.se/om/villkor/integritetspolicy",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": [
+        "gdpr-art-17"
+      ],
+      "jurisdiction": "SE",
+      "default_language": "sv",
+      "limitations": [
+        "Controller is Nordic Vehicle Database AS (org 926349392), a non-Swedish company registration; the service targets Sweden.",
+        "Bortlistad.se found no utgivningsbevis for Fordonssök; permit status UNVERIFIED.",
+        "No dedicated removal form or BankID route; the contact page also states ownership details cannot be given by email or phone.",
+        "Ownership data originates from the vehicle register; removal from Fordonssök does not change official records."
+      ],
+      "sources": [
+        {
+          "url": "https://bortlistad.se/soksajter",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://bortlistad.se/guider/fordonssok",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://fordonssok.se/om/villkor/integritetspolicy",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://fordonssok.se/om/kontakta-oss",
+          "date": "2027-01-01"
+        }
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "se-truecaller",
+      "canonical_id": "se-truecaller",
+      "display_name": "Truecaller",
+      "country": "SE",
+      "website": "https://www.truecaller.com",
+      "privacy_policy_url": "https://www.truecaller.com/privacy/privacy-center",
+      "company_name": "True Software Scandinavia AB",
+      "company_group": "Truecaller AB",
+      "aliases": [
+        "Truecaller.com"
+      ],
+      "pathways": [
+        {
+          "id": "self-service-unlist",
+          "type": "self_service",
+          "endpoint": "https://www.truecaller.com/unlisting",
+          "verified": true,
+          "identity_required": [],
+          "steps": [
+            "Open Truecaller's unlisting page.",
+            "Enter the phone number and confirm.",
+            "Allow up to 24 hours for removal; unlisting cannot be reversed."
+          ],
+          "notes": "Official live unlisting page; no login or BankID required. The page notes the number is removed within 24 hours and that unlisting is irreversible. Use in-app account controls or the privacy center for account data.",
+          "source_url": "https://www.truecaller.com/unlisting",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": [
+        "gdpr-art-17"
+      ],
+      "jurisdiction": "SE",
+      "default_language": "sv",
+      "limitations": [
+        "Unlisting only removes the phone number from Truecaller search; it does not delete the app account or change caller-ID data held by carriers.",
+        "Unlisting is irreversible according to the page and can take up to 24 hours.",
+        "The full privacy policy is JS-localized by country; the privacy-center, unlisting page and privacy summary were verified.",
+        "Swedish entity is True Software Scandinavia AB; the global service is operated under Truecaller AB."
+      ],
+      "sources": [
+        {
+          "url": "https://bortlistad.se/soksajter",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://bortlistad.se/guider/truecaller",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://www.truecaller.com/unlisting",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://www.truecaller.com/privacy/privacy-center",
+          "date": "2027-01-01"
+        },
+        {
+          "url": "https://www.truecaller.com/privacy/our-privacy-policy/privacy-summary",
+          "date": "2027-01-01"
+        }
       ],
       "last_verified": "2027-01-01",
       "status": "active"

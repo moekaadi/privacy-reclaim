@@ -1,7 +1,8 @@
 # Supported services (MVP)
 
-The MVP registry contains **15 verified services**: 5 in Sweden (SE), 5 in
-Denmark (DK) and 5 in the United States (US). The EU registry is reserved and
+The registry contains **25 verified services**: 15 in Sweden (SE), 5 in
+Denmark (DK) and 5 in the United States (US). The 10 additional Swedish
+services are listed in `research/06-sweden-additional-brokers.md`. The EU registry is reserved and
 empty (the preview path prints "EU registry is planned but empty in MVP.";
 `--list` prints "EU: planned, no verified services yet").
 
