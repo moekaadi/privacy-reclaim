@@ -172,6 +172,21 @@ class StateMachineTests(StateTestBase):
         with self.assertRaises(StateError):
             self.db.transition(999999, "sent")
 
+    def test_delivery_uncertain_transition_only_via_resolve(self) -> None:
+        row_id = self._record()
+        self.db.transition(row_id, "sending")
+        self.db.transition(row_id, "delivery_uncertain")
+        with self.assertRaises(StateError):
+            self.db.transition(row_id, "sent")
+        with self.assertRaises(StateError):
+            self.db.transition(row_id, "failed")
+        self.assertEqual(self._state_of(row_id), "delivery_uncertain")
+        # resolve_uncertain still performs the transition.
+        self.assertEqual(
+            self.db.resolve_uncertain(PROFILE_A, "se-testbroker", "sent"), 1
+        )
+        self.assertEqual(self._state_of(row_id), "sent")
+
 
 class RecoveryTests(StateTestBase):
     def test_recovery_marks_sending_uncertain(self) -> None:
@@ -244,11 +259,16 @@ class StatusFlowTests(StateTestBase):
         uncertain_id = self._record(service_id="se-sent")
         self.db.transition(uncertain_id, "sending")
         self.db.transition(uncertain_id, "delivery_uncertain")
+        uncertain_id_2 = self._record(service_id="se-sent")
+        self.db.transition(uncertain_id_2, "sending")
+        self.db.transition(uncertain_id_2, "delivery_uncertain")
 
+        # D10: all eligible (delivery_uncertain) rows of the service resolve.
         self.assertEqual(
-            self.db.resolve_uncertain(PROFILE_A, "se-sent", "sent"), 1
+            self.db.resolve_uncertain(PROFILE_A, "se-sent", "sent"), 2
         )
         self.assertEqual(self._state_of(uncertain_id), "sent")
+        self.assertEqual(self._state_of(uncertain_id_2), "sent")
         self.assertEqual(self._state_of(sent_id), "sent")
         with self.assertRaises(StateError):
             self.db.resolve_uncertain(PROFILE_A, "se-sent", "bogus")

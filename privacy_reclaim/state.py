@@ -42,7 +42,8 @@ LEGAL_TRANSITIONS: dict[str, frozenset[str]] = {
     "manual_required": frozenset({"manual_done"}),
     "manual_done": frozenset({"removal_confirmed"}),
     "sent": frozenset({"removal_confirmed"}),
-    "delivery_uncertain": frozenset({"sent", "failed"}),
+    # delivery_uncertain -> sent|failed is reserved for resolve_uncertain().
+    "delivery_uncertain": frozenset(),
     "removal_confirmed": frozenset(),
 }
 

@@ -144,6 +144,65 @@ class UsTemplateTests(unittest.TestCase):
         self.assertIn("opt-out", body.lower())
 
 
+class JurisdictionMatrixTests(unittest.TestCase):
+    def test_us_in_sv_and_da_has_no_gdpr(self) -> None:
+        svc = make_service("US", "en", ["ccpa-deletion"])
+        for lang in ("sv", "da"):
+            _, body = render_request(svc, PATHWAY, PROFILE, lang)
+            self.assertNotIn("GDPR", body, msg=f"US service in {lang}")
+            self.assertIn("1798.105", body, msg=f"US service in {lang}")
+
+    def test_se_in_en_and_da_conditional_gdpr_voluntary_first(self) -> None:
+        svc = make_service("SE", "sv", ["gdpr-art-17"])
+        _, en_body = render_request(svc, PATHWAY, PROFILE, "en")
+        self.assertIn("to the extent that the GDPR applies", en_body)
+        self.assertIn("Article 17", en_body)
+        self.assertIn("Article 12.3", en_body)
+        self.assertIn("voluntary", en_body.lower())
+        self.assertLess(
+            en_body.lower().index("voluntary"),
+            en_body.index("GDPR"),
+        )
+
+        _, da_body = render_request(svc, PATHWAY, PROFILE, "da")
+        self.assertIn("i det omfang GDPR er anvendelig", da_body)
+        self.assertIn("Artikel 17", da_body)
+        self.assertIn("Artikel 12.3", da_body)
+        self.assertIn("frivillig", da_body.lower())
+        self.assertLess(
+            da_body.lower().index("frivillig"),
+            da_body.index("GDPR"),
+        )
+
+    def test_dk_in_en_art17_deadline_no_ccpa(self) -> None:
+        svc = make_service("DK", "da", ["gdpr-art-17", "marketing"])
+        subject, body = render_request(svc, PATHWAY, PROFILE, "en")
+        self.assertEqual(
+            subject,
+            "Request for removal of personal information – Anna Exempelsson",
+        )
+        self.assertIn("Article 17", body)
+        self.assertIn("Article 12.3", body)
+        self.assertIn("Article 21(2)", body)
+        self.assertIn("official secure", body.lower())
+        self.assertNotIn("CCPA", body)
+        self.assertNotIn("1798.105", body)
+
+    def test_mrkoll_in_en_cites_imy_factually(self) -> None:
+        mrkoll = make_service(
+            "SE",
+            "sv",
+            ["gdpr-art-17", "gdpr_art17_imy_2026"],
+            service_id="se-mrkoll",
+        )
+        _, body = render_request(mrkoll, PATHWAY, PROFILE, "en")
+        self.assertIn("IMY", body)
+        self.assertIn("3 November 2026", body)
+        self.assertNotIn("lawsuit", body.lower())
+        self.assertNotIn("legal action", body.lower())
+        self.assertNotIn("threat", body.lower())
+
+
 class SafetyAndShapeTests(unittest.TestCase):
     def test_no_sensitive_id_strings(self) -> None:
         templates = [
