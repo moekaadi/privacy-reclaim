@@ -48,6 +48,9 @@ Full evidence with URLs and dates in `research/`. Key facts:
 - **D6 — Verification policy:** `verified: true` on an email pathway only if the address was confirmed on the service's own live page. Research items fetched via search-index only (Krak/DGS/Paqle policy pages, some US forms returned 403) start as `verified: false` with notes; they are re-verified in Task 10 (worker re-fetch; anything still blocked is flagged for a browser check with the user in Phase 6). Unverified email → never sent; shown as manual-only.
 - **D7 — Profile fields (minimal):** name, email (required); city, postal_code, country, birth_year (optional). No other fields accepted. `profile_id = sha256(lower(email))[:16]` (local dedup scope only).
 - **D8 — Failed vs uncertain:** definitive pre-DATA failures (connect/auth/recipient-refused) → `failed`, may be retried in a later explicit `--send` run. Any ambiguity after DATA started (timeout, disconnect, crash) → `delivery_uncertain`, never auto-resent; user resolves via `--resolve`.
+- **D9 — Pathway precedence (builder-check Q1):** each active service gets ONE primary pathway: verified email if available, else the first manual pathway in registry order. Alternative pathways (e.g. Ratsit's 24h BankID self-service) are listed in the preview/guide as optional faster routes the user may take themselves; they are not auto-planned. Rationale: email creates a documented request with a response deadline; self-service is faster but requires user action. Dedup remains per (endpoint, request_type), so a later manual completion never conflicts with the email row.
+- **D10 — Status-command targeting (builder-check Q2):** `--complete-manual ID` transitions ALL `manual_required` rows of that service (current profile) to `manual_done`; `--confirm ID` transitions ALL `sent`/`manual_done` rows to `removal_confirmed`; `--resolve ID sent|failed` transitions ALL `delivery_uncertain` rows. If no eligible row exists → clear error, exit 1. Service-level semantics keep the CLI contract simple and unambiguous.
+- **D11 — Daily-limit day (builder-check Q3):** `send_log` stores UTC ISO timestamps; `sends_today()` counts entries whose timestamp converted to LOCAL time falls on `now_fn()`'s local calendar date. The 60s interval uses absolute elapsed seconds (timezone-independent). Tests pin both with a fixed injectable clock.
 
 ## Threat model
 
@@ -223,11 +226,11 @@ Request types: `email`, `manual_form`, `self_service`.
   - `record_request(profile_id: str, service_id: str, country: str, request_type: str, endpoint: str, state: str = "pending") -> int`
   - `transition(row_id: int, new_state: str, error_code: str | None = None) -> None` (enforces legal transitions below; raises `StateError` otherwise)
   - `already_requested(profile_id: str, endpoint: str, request_type: str) -> bool` (True if any row in `sending|sent|delivery_uncertain|manual_required|manual_done|removal_confirmed`; `failed` rows do NOT block)
-  - `sends_today() -> int` (local calendar day from `send_log`)
+  - `sends_today() -> int` (count of `send_log` entries whose UTC timestamp, converted to local time, falls on `now_fn()`'s local calendar date — D11)
   - `seconds_since_last_send() -> float` (`inf` if none)
   - `record_send() -> None` (inserts UTC ISO timestamp into `send_log`)
   - `recover_interrupted() -> int` (all `sending` → `delivery_uncertain`; returns count)
-  - `complete_manual(profile_id: str, service_id: str) -> None`, `confirm_removal(profile_id: str, service_id: str) -> None`, `resolve_uncertain(profile_id: str, service_id: str, outcome: str) -> None` (`outcome` in `sent|failed`; only from `delivery_uncertain`)
+  - `complete_manual(profile_id: str, service_id: str) -> int` (ALL `manual_required` rows of that service → `manual_done`; returns count; 0 → caller errors), `confirm_removal(profile_id: str, service_id: str) -> int` (ALL `sent`/`manual_done` rows → `removal_confirmed`), `resolve_uncertain(profile_id: str, service_id: str, outcome: str) -> int` (ALL `delivery_uncertain` rows; `outcome` in `sent|failed`) — service-level semantics per D10
   - `history(profile_id: str | None = None) -> list[dict]` (id, service_id, country, request_type, state, created_at, updated_at, error_code — NO endpoint if it is an email? endpoint is a broker address, not user PII: keep it)
   - `close()`
 
@@ -242,6 +245,8 @@ Request types: `email`, `manual_form`, `self_service`.
   - `test_rate_limit_daily_persists` (record 5 sends, close, reopen → `sends_today() == 5`).
   - `test_interval_from_persisted_timestamp` (freeze via injected `now_fn` param — add `now_fn: callable = datetime.utcnow`-style injectable clock to StateDB constructor for tests).
   - `test_manual_and_confirm_flow`, `test_resolve_uncertain_only_from_uncertain`.
+  - `test_status_commands_multi_row` (service with email `failed` + manual `manual_required`: complete_manual touches only the manual row; confirm after sent+manual_done touches both; no eligible row → returns 0).
+  - `test_daily_limit_local_day_boundary` (fixed `now_fn` just after local midnight; a send logged 23:50 previous local day does NOT count; one at 00:05 does).
   - `test_db_file_permissions` (POSIX 0600).
 - [ ] **Step 2:** Run → FAIL.
 - [ ] **Step 3:** Implement.
@@ -341,11 +346,12 @@ Request types: `email`, `manual_form`, `self_service`.
   - `workflow.execute_email(planned: list[PlannedRequest], p: Profile, db: StateDB, config: SmtpConfig, password: str, lang_override: str, sleep_fn=time.sleep) -> dict` (summary counts; sequential; interval timing comes from `db.seconds_since_last_send()`)
   - `workflow.record_manual(planned: list[PlannedRequest], p: Profile, db: StateDB) -> None`
 
-**Planning rules (exact):** for each active service, pick pathways in registry order; email pathway usable only if `verified is True`; otherwise manual guide. Skip with reason when: `db.already_requested(profile_id, dedup_key(pathway), request_type)` (reason `duplicate`); service `status != active` (reason `inactive`); daily cap reached (reason `daily_limit`, email only); per-run email count would exceed `min(limit, MAX_PER_RUN)` (reason `run_limit`). Manual requests are NOT counted against email limits but ARE deduped. Shared endpoints: second brand with same dedup_key → `duplicate` even within one run (plan must dedup intra-run too).
+**Planning rules (exact):** for each active service, select ONE primary pathway per D9: verified email if available, else the first manual pathway in registry order; list other pathways in the preview as optional alternatives (not auto-planned). Email pathway usable only if `verified is True`; otherwise the service falls back to manual. Skip with reason when: `db.already_requested(profile_id, dedup_key(pathway), request_type)` (reason `duplicate`); service `status != active` (reason `inactive`); daily cap reached (reason `daily_limit`, email only); per-run email count would exceed `min(limit, MAX_PER_RUN)` (reason `run_limit`). Manual requests are NOT counted against email limits but ARE deduped. Shared endpoints: second brand with same dedup_key → `duplicate` even within one run (plan must dedup intra-run too).
 
 **Execute rules (exact):** for each email plan in order: check `seconds_since_last_send() < 60` → `sleep_fn(remaining)`; `record_request(..., state="pending")` → `transition(sending)` (committed) → `send_message` → map result: sent→`sent` + `record_send()`; uncertain→`delivery_uncertain` + `record_send()` (an uncertain send may have consumed a daily slot — count it, anti-spam conservative); failed→`failed` (no record_send). Stop the run after 3 consecutive `failed` results (circuit breaker). Manual plans: `record_request(..., state="manual_required")` + print guide. No CC/BCC, one recipient per message, sequential.
 
 - [ ] **Step 1: Failing tests** (mock mailer.send_message and sleep_fn; StateDB in tmp dir):
+  - `test_plan_primary_pathway_precedence` (service with verified email + self-service → one email plan; alternatives listed in preview, not planned; service with unverified email + form → manual plan).
   - `test_plan_skips_duplicate_across_runs` (seed sent row; plan → skip_reason duplicate).
   - `test_plan_shared_endpoint_intra_run_dedup` (dk-a + dk-b same endpoint → one email plan, one duplicate skip).
   - `test_plan_unverified_email_becomes_manual`.
@@ -469,3 +475,4 @@ Request types: `email`, `manual_form`, `self_service`.
 5. **Swedish template stance:** voluntary-first + conditional GDPR Art. 17; MrKoll cites IMY decision (appeal noted in LEGAL.md). OK?
 6. **US MVP is manual-heavy** (forms + email-confirmation); email only for Whitepages/Spokeo/BeenVerified where verified. OK?
 7. **D6 verification policy:** search-index-only evidence starts `verified: false` (manual-only) until re-fetched; Cloudflare-blocked pages may need a quick browser check with you in Phase 6. OK?
+8. **D9–D11 (builder-check outcomes):** primary-pathway precedence (verified email first, faster self-service shown as alternative); service-level semantics for `--confirm`/`--complete-manual`/`--resolve`; daily limit counted on the local calendar day. OK?
