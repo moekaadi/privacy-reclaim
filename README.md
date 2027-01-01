@@ -65,7 +65,7 @@ software flags in-memory download-and-execute as malware. Saving `run.py` and
 running it as a normal script avoids that.
 
 `run.py` downloads the repository to `~/.cache/privacy-reclaim` over HTTPS,
-extracts it safely and starts the menu. The first time, create your profile
+extracts it safely and opens the interactive TUI. The first time, create your profile
 through the same link (add `--init`):
 
 Linux / macOS:

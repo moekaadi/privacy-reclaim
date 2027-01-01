@@ -208,6 +208,20 @@ class TestTUI(unittest.TestCase):
         mark_done(svc3, self.profile, self.db, {}, messages.append)
         self.assertEqual(self._latest_state(svc3.id), "manual_done")
 
+        # Seeded manual_required -> manual_done.
+        svc4 = make_service("se-manreq", "ManReq", "self_service")
+        self.db.record_request(
+            self.profile.profile_id, svc4.id, "SE", "self_service",
+            svc4.pathways[0].endpoint, state="manual_required",
+        )
+        latest = {
+            row["service_id"]: row
+            for row in self.db.history(self.profile.profile_id)
+        }
+        messages = []
+        mark_done(svc4, self.profile, self.db, latest, messages.append)
+        self.assertEqual(self._latest_state(svc4.id), "manual_done")
+
     def test_profile_edit_saves_new_name(self):
         rc, output = self._run(
             ["RIGHT", "RIGHT", "RIGHT", "ENTER", "q"],
@@ -366,6 +380,27 @@ class TestTUI(unittest.TestCase):
         self.assertEqual(rc2, 0)
         self.assertEqual(mock_send.call_count, 1)
         self.assertIn("duplicate", output2)
+
+    def test_invalid_smtp_port_returns_error_without_execute(self):
+        (self.state_dir / "settings.json").write_text(
+            json.dumps(
+                {
+                    "host": "smtp.example.org",
+                    "port": "not-a-number",
+                    "username": "user",
+                }
+            ),
+            encoding="utf-8",
+        )
+        with patch("privacy_reclaim.tui.execute_email") as mock_exec:
+            rc, output = self._run(
+                self._email_tab_keys("SPACE", "s"),
+                input_fn=scripted_input(["SEND"]),
+            )
+        self.assertEqual(rc, 0)
+        mock_exec.assert_not_called()
+        self.assertIn("error: invalid SMTP port", output)
+        self.assertEqual(self.db.history(self.profile.profile_id), [])
 
     def test_exception_restores_terminal(self):
         output = []

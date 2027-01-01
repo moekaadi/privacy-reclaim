@@ -24,6 +24,7 @@ _CONTROL_TOKENS = {
     b"\x7f": "BACKSPACE",
     b"\x08": "BACKSPACE",
     b"\x1b": "ESC",
+    b"\x03": "EOF",
 }
 
 _WINDOWS_EXTENDED = {

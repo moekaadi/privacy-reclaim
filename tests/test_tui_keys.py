@@ -29,6 +29,7 @@ class TestDecodeKey(unittest.TestCase):
         self.assertEqual(decode_key(b"\x7f"), "BACKSPACE")
         self.assertEqual(decode_key(b"\x08"), "BACKSPACE")
         self.assertEqual(decode_key(b"\x1b"), "ESC")
+        self.assertEqual(decode_key(b"\x03"), "EOF")
 
     def test_printable_lowercased(self):
         for raw in (b"q", b"Q", b"m", b"M", b"s", b"S", b"a"):

@@ -391,12 +391,14 @@ def run_tui(
                         guide = (svc, pw)
                         message = ""
                 elif active == "Profile":
+                    write(LEAVE_ALT_SCREEN)
                     profile, message = _edit_profile_field(
                         profile,
                         selections["Profile"],
                         state_dir,
                         input_fn,
                     )
+                    write(ENTER_ALT_SCREEN)
                 continue
 
             if key == "ESC":
