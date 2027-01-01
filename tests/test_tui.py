@@ -779,3 +779,23 @@ class TestOpenMailto(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestServiceGrouping(unittest.TestCase):
+    def test_self_service_is_manual_even_with_verified_email(self):
+        from privacy_reclaim.registry import Pathway
+        from privacy_reclaim.tui import _email_services, _manual_services
+        svc = make_service("se-ratsit", "Ratsit", "email")
+        svc.pathways.append(Pathway(
+            id="bankid", type="self_service",
+            endpoint="https://example.org/bankid", verified=True,
+            identity_required=["bankid"],
+        ))
+        self.assertEqual(_manual_services([svc]), [svc])
+        self.assertEqual(_email_services([svc]), [])
+
+    def test_email_only_service_stays_email(self):
+        from privacy_reclaim.tui import _email_services, _manual_services
+        svc = make_service("se-mail", "Mail", "email")
+        self.assertEqual(_email_services([svc]), [svc])
+        self.assertEqual(_manual_services([svc]), [])

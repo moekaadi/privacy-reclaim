@@ -141,12 +141,23 @@ def _edit_profile_field(
     return new_profile, f"{label} updated"
 
 
+def has_self_service(service: Service) -> bool:
+    """True when the service offers a self-service pathway (e.g. BankID/MitID)."""
+    return any(pw.type == "self_service" for pw in service.pathways)
+
+
 def _manual_services(services: list[Service]) -> list[Service]:
-    return [svc for svc in services if not has_verified_email(svc)]
+    return [
+        svc for svc in services
+        if has_self_service(svc) or not has_verified_email(svc)
+    ]
 
 
 def _email_services(services: list[Service]) -> list[Service]:
-    return [svc for svc in services if has_verified_email(svc)]
+    return [
+        svc for svc in services
+        if has_verified_email(svc) and not has_self_service(svc)
+    ]
 
 
 def _webbrowser_open(url: str) -> None:
