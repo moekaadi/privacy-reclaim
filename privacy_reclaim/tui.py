@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 import webbrowser
@@ -19,6 +20,7 @@ from .tui_keys import read_key as default_read_key
 from .tui_render import (
     PROFILE_FIELD_LABELS,
     email_lines,
+    frame_screen,
     guide_lines,
     home_lines,
     profile_lines,
@@ -241,6 +243,11 @@ def _open_mailto_selected(
     return f"Opened {opened} email(s) in your mail app — press Send there"
 
 
+def _terminal_size() -> tuple[int, int]:
+    size = shutil.get_terminal_size(fallback=(80, 24))
+    return size.columns, size.lines
+
+
 def run_tui(
     services: list[Service],
     p: Profile,
@@ -250,6 +257,7 @@ def run_tui(
     open_fn: Callable[[str], object] = open_mailto,
     read_key: Callable[[], str] = default_read_key,
     write: Callable[[str], object] = sys.stdout.write,
+    size_fn: Callable[[], tuple[int, int]] = _terminal_size,
 ) -> int:
     """Run the interactive TUI. Always returns 0 on quit/EOF/interrupt."""
     tabs = ["Home", "Sweden", "Email", "Profile"]
@@ -280,16 +288,14 @@ def run_tui(
             lines = [tab_bar(active), ""]
             if guide is not None:
                 guide_service, guide_pathway = guide
-                lang = choose_language(guide_service, "auto")
-                guide_text = render_guide(guide_service, guide_pathway, lang)
+                guide_lang = choose_language(guide_service, "auto")
+                guide_text = render_guide(guide_service, guide_pathway, guide_lang)
                 lines.extend(
                     guide_lines(guide_service, guide_pathway, guide_text, profile)
                 )
                 if message:
                     lines.extend(["", message])
-                lines.extend(
-                    ["", "Enter open website · m mark done · Esc back · q quit"]
-                )
+                footer = "Enter open website · m mark done · Esc back · q quit"
             else:
                 if active == "Home":
                     lines.extend(home_lines(profile, services, latest))
@@ -321,9 +327,10 @@ def run_tui(
                     )
                 if message:
                     lines.extend(["", message])
-                lines.extend(["", footer])
 
-            write(CLEAR_SCREEN + "\n".join(lines) + "\n")
+            width, height = size_fn()
+            frame = frame_screen(lines, footer, width, height)
+            write(CLEAR_SCREEN + "\n".join(frame) + "\n")
 
             key = read_key()
             if key in ("q", "EOF"):

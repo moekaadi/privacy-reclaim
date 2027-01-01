@@ -1,5 +1,6 @@
 """Tests for pure TUI screen renderers."""
 import dataclasses
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -10,6 +11,7 @@ from privacy_reclaim.profile import Profile
 from privacy_reclaim.registry import Pathway, load_registry
 from privacy_reclaim.tui_render import (
     email_lines,
+    frame_screen,
     guide_lines,
     home_lines,
     profile_lines,
@@ -18,6 +20,12 @@ from privacy_reclaim.tui_render import (
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
+
+ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+
+
+def visible_len(line):
+    return len(ANSI_RE.sub("", line))
 
 
 def make_service(sid, name, ptype="self_service", endpoint=None, verified=True):
@@ -67,6 +75,52 @@ class TestTabBar(unittest.TestCase):
         self.assertIn("\x1b[7m[Email]\x1b[0m", tab_bar("Email"))
         # Inactive tabs are not wrapped in the style sequence.
         self.assertNotIn("\x1b[7mSweden", bar)
+
+
+class TestFrameScreen(unittest.TestCase):
+    def test_80x24_returns_24_lines_with_content_footer_and_header(self):
+        lines = frame_screen(
+            ["hello content", "second line"],
+            "footer text",
+            width=80,
+            height=24,
+            header="My Title",
+        )
+        self.assertEqual(len(lines), 24)
+        joined = "\n".join(lines)
+        self.assertIn("My Title", joined)
+        self.assertIn("hello content", joined)
+        self.assertIn("second line", joined)
+        self.assertIn("footer text", joined)
+        for line in lines:
+            self.assertEqual(visible_len(line), 80)
+
+    def test_truncates_long_lines_to_width(self):
+        lines = frame_screen(["x" * 200], "foot", width=50, height=12)
+        self.assertEqual(len(lines), 12)
+        for line in lines:
+            self.assertEqual(visible_len(line), 50)
+        self.assertNotIn("x" * 60, "\n".join(lines))
+
+    def test_pads_short_content_and_fills_height(self):
+        lines = frame_screen(["short"], "f", width=60, height=10)
+        self.assertEqual(len(lines), 10)
+        self.assertTrue(all(visible_len(line) == 60 for line in lines))
+
+    def test_ansi_codes_do_not_count_toward_width(self):
+        colored = "\x1b[7m[Home]\x1b[0m"
+        lines = frame_screen([colored], "foot", width=40, height=10)
+        for line in lines:
+            self.assertEqual(visible_len(line), 40)
+        self.assertIn(colored, "\n".join(lines))
+
+    def test_tiny_terminal_fallback_still_returns_height_lines(self):
+        for width, height in ((20, 5), (39, 10), (40, 9), (5, 1)):
+            lines = frame_screen(["content"], "footer", width=width, height=height)
+            self.assertEqual(len(lines), height)
+            for line in lines:
+                self.assertLessEqual(visible_len(line), width)
+        self.assertEqual(frame_screen([], "f", width=10, height=0), [])
 
 
 class TestHomeLines(unittest.TestCase):

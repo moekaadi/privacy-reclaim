@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Iterable
 
 from .profile import Profile
@@ -22,6 +23,82 @@ PROFILE_FIELD_LABELS = (
 
 _ACTIVE_TAB_STYLE = "\x1b[7m"
 _RESET_STYLE = "\x1b[0m"
+_TITLE_STYLE = "\x1b[1;36m"
+_ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+
+
+def _visible_width(line: str) -> int:
+    return len(_ANSI_RE.sub("", line))
+
+
+def _fit(line: str, width: int) -> str:
+    """Truncate/pad a line to exactly ``width`` visible characters."""
+    if width <= 0:
+        return ""
+    out: list[str] = []
+    visible = 0
+    i = 0
+    while i < len(line):
+        if line[i] == "\x1b":
+            match = _ANSI_RE.match(line, i)
+            if match:
+                out.append(match.group(0))
+                i = match.end()
+                continue
+        if visible < width:
+            out.append(line[i])
+            visible += 1
+        i += 1
+    if visible < width:
+        out.append(" " * (width - visible))
+    return "".join(out)
+
+
+def frame_screen(
+    content: list[str],
+    footer: str,
+    width: int,
+    height: int,
+    header: str | None = None,
+) -> list[str]:
+    """Render a full-screen frame of exactly ``height`` lines, each ``width`` wide."""
+    if height <= 0:
+        return []
+    width = max(1, width)
+    title = header if header is not None else "privacy-reclaim"
+
+    if width < 40 or height < 10:
+        rows: list[str] = []
+        if header and height >= 2:
+            rows.append(header)
+        capacity = max(0, height - len(rows) - 1)
+        rows.extend(content[:capacity])
+        while len(rows) < height - 1:
+            rows.append("")
+        rows.append(footer)
+        rows = rows[:height]
+        while len(rows) < height:
+            rows.append("")
+        return [_fit(row, width) for row in rows]
+
+    inner = width - 4
+    title_prefix = f"+-- {title} "
+    if len(title_prefix) > width - 1:
+        keep = max(0, width - 6)
+        title_prefix = f"+-- {title[:keep]} "
+    header_raw = title_prefix + "-" * max(0, width - len(title_prefix) - 1) + "+"
+    header_row = _TITLE_STYLE + header_raw + _RESET_STYLE
+    border = "+" + "-" * (width - 2) + "+"
+
+    lines = [header_row]
+    capacity = height - 3
+    for idx in range(capacity):
+        text = content[idx] if idx < len(content) else ""
+        row = "| " + _fit(text, inner) + " |"
+        lines.append(row)
+    lines.append("| " + _fit(footer, inner) + " |")
+    lines.append(border)
+    return [_fit(line, width) for line in lines[:height]]
 
 
 def tab_bar(active: str) -> str:

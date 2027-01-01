@@ -157,6 +157,19 @@ class TestTUI(unittest.TestCase):
         self.assertIn("not legal advice", output.lower())
         self.assertIn("Progress:", output)
 
+    def test_frame_fills_injected_terminal_size(self):
+        import re
+        ansi = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+        rc, output = self._run(["q"], size_fn=lambda: (70, 20))
+        self.assertEqual(rc, 0)
+        frame_part = output.split("\x1b[2J\x1b[H")[-1]
+        frame_part = frame_part.split("\x1b[?25h")[0]
+        frame_lines = frame_part.rstrip("\n").splitlines()
+        self.assertEqual(len(frame_lines), 20)
+        for line in frame_lines:
+            self.assertEqual(len(ansi.sub("", line)), 70)
+        self.assertIn("Progress:", frame_part)
+
     def test_tab_cycling_shows_manual_sweden_services(self):
         rc, output = self._run(["TAB", "q"])
         self.assertEqual(rc, 0)
@@ -166,7 +179,10 @@ class TestTUI(unittest.TestCase):
         self.assertNotIn("Merinfo", output)
 
     def test_enter_opens_guide_open_url_mark_done_and_back(self):
-        rc, output = self._run(["RIGHT", "ENTER", "ENTER", "m", "ESC", "q"])
+        rc, output = self._run(
+            ["RIGHT", "ENTER", "ENTER", "m", "ESC", "q"],
+            size_fn=lambda: (80, 40),
+        )
         self.assertEqual(rc, 0)
         self.assertEqual(
             self.opened, ["https://se-hitta.example.org/remove"]
