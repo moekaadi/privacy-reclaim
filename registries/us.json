@@ -1,0 +1,263 @@
+{
+  "country": "US",
+  "services": [
+    {
+      "id": "us-whitepages",
+      "canonical_id": "us-whitepages",
+      "display_name": "Whitepages",
+      "country": "US",
+      "website": "https://www.whitepages.com",
+      "privacy_policy_url": "https://www.whitepages.com/privacy",
+      "company_name": "Whitepages, Inc.",
+      "company_group": "Whitepages, Inc.",
+      "aliases": ["Whitepages.com", "411.com (coverage unverified)"],
+      "pathways": [
+        {
+          "id": "email-privacyrequest",
+          "type": "email",
+          "endpoint": "privacyrequest@whitepages.com",
+          "verified": true,
+          "identity_required": [],
+          "steps": [],
+          "notes": "Published on the official Consumer Privacy Rights page for opt-out and deletion requests; allow up to two business days for a reply.",
+          "source_url": "https://www.whitepages.com/privacy/consumer-rights",
+          "verified_date": "2027-01-01"
+        },
+        {
+          "id": "self-service-optout-tool",
+          "type": "self_service",
+          "endpoint": "https://www.whitepages.com/privacy/consumer-rights",
+          "verified": true,
+          "identity_required": ["phone-number"],
+          "steps": [
+            "Find your Whitepages listing and copy its profile URL.",
+            "Paste the profile URL into the opt-out tool on the Consumer Privacy Rights page.",
+            "Provide a phone number for verification and accept the Terms of Service; allow up to 15 days."
+          ],
+          "notes": "Automated 5-step tool on the official page; phone-number verification required. An online form at https://whitepagesprivacy.zendesk.com/hc/en-us/requests/new is also offered.",
+          "source_url": "https://www.whitepages.com/privacy/consumer-rights",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["ccpa-deletion"],
+      "jurisdiction": "US",
+      "default_language": "en",
+      "limitations": [
+        "Opt-out suppresses contact information on Whitepages; it cannot remove data from third-party sources such as court, voter or property records.",
+        "Records may reappear from new public records; re-submit the request if that happens.",
+        "CCPA opt-out requests may take up to 15 days; the terms say Whitepages endeavors to make changes within 72 hours.",
+        "Whether one Whitepages opt-out covers 411.com is unverified.",
+        "Marketing email unsubscribe (support@whitepages.com) is separate from listing removal.",
+        "Public-record listings are generally treated as outside state privacy deletion rights; removal is largely voluntary."
+      ],
+      "sources": [
+        {"url": "https://www.whitepages.com/privacy", "date": "2027-01-01"},
+        {"url": "https://www.whitepages.com/privacy/consumer-rights", "date": "2027-01-01"},
+        {"url": "https://www.whitepages.com/terms-of-service", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "us-spokeo",
+      "canonical_id": "us-spokeo",
+      "display_name": "Spokeo",
+      "country": "US",
+      "website": "https://www.spokeo.com",
+      "privacy_policy_url": "https://www.spokeo.com/privacy-policy",
+      "company_name": "Spokeo, Inc.",
+      "company_group": "Spokeo, Inc.",
+      "aliases": ["Spokeo.com"],
+      "pathways": [
+        {
+          "id": "email-privacy",
+          "type": "email",
+          "endpoint": "privacy@spokeo.com",
+          "verified": true,
+          "identity_required": [],
+          "steps": [],
+          "notes": "Published on the official opt-out page and as the DPO contact in the privacy policy.",
+          "source_url": "https://www.spokeo.com/optout",
+          "verified_date": "2027-01-01"
+        },
+        {
+          "id": "self-service-optout",
+          "type": "self_service",
+          "endpoint": "https://www.spokeo.com/optout",
+          "verified": true,
+          "identity_required": ["email-confirmation"],
+          "steps": [
+            "Copy the URL of the specific Spokeo profile you want removed.",
+            "Paste the profile URL and your email address on the opt-out page.",
+            "Click the confirmation link Spokeo emails you; processing is typically 24-48 hours."
+          ],
+          "notes": "Each listing has a unique URL and must be opted out individually; no account is required.",
+          "source_url": "https://www.spokeo.com/optout",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["ccpa-deletion"],
+      "jurisdiction": "US",
+      "default_language": "en",
+      "limitations": [
+        "Each Spokeo listing must be requested separately; information may reappear from new public records.",
+        "The Spokeo tool excludes Thatsthem.com, which has a separate opt-out at https://thatsthem.com/optout.",
+        "Court records are not removable unless an expungement or sealing order is provided (expungement@spokeo.com).",
+        "Spokeo treats Public Information as excluded from state privacy laws and offers the Remove A Public Listing tool voluntarily.",
+        "Marketing/cookie opt-out is separate from listing removal."
+      ],
+      "sources": [
+        {"url": "https://www.spokeo.com/privacy-policy", "date": "2027-01-01"},
+        {"url": "https://www.spokeo.com/optout", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "us-beenverified",
+      "canonical_id": "us-beenverified",
+      "display_name": "BeenVerified",
+      "country": "US",
+      "website": "https://www.beenverified.com",
+      "privacy_policy_url": "https://www.beenverified.com/faq/privacy/",
+      "company_name": "BeenVerified, LLC",
+      "company_group": "The Lifetime Value Co. LLC",
+      "aliases": ["BeenVerified.com"],
+      "pathways": [
+        {
+          "id": "email-privacy",
+          "type": "email",
+          "endpoint": "privacy@beenverified.com",
+          "verified": true,
+          "identity_required": [],
+          "steps": [],
+          "notes": "Published on the official privacy policy (fetched 2027-01-01) for opt-out, access, deletion and correction requests.",
+          "source_url": "https://www.beenverified.com/faq/privacy/",
+          "verified_date": "2027-01-01"
+        },
+        {
+          "id": "self-service-optout",
+          "type": "self_service",
+          "endpoint": "https://beenverified.com/svc/optout/search/optouts",
+          "verified": true,
+          "identity_required": ["email-confirmation"],
+          "steps": [
+            "Search the BeenVerified people-search database for your record.",
+            "Select the record and enter your email address.",
+            "Click the verification link BeenVerified sends; changes usually appear after about 24 hours."
+          ],
+          "notes": "URL published in the official FAQ and privacy page; direct automated fetch returned HTTP 403 (bot protection), so a browser may be required. The comprehensive deletion form is https://beenverified.com/svc/optout/search/comprehensive_optouts.",
+          "source_url": "https://www.beenverified.com/faq/privacy/",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["ccpa-deletion"],
+      "jurisdiction": "US",
+      "default_language": "en",
+      "limitations": [
+        "Removal is from BeenVerified's people-search results, not the original public records; information can reappear.",
+        "Sister brands (PeopleLooker, NeighborWho, Ownerly and others) have separate opt-out forms; no shared LTVCO suppression tool was found.",
+        "Opt-out pages returned HTTP 403 to automated fetching; a browser/interactive session may be required.",
+        "Marketing email unsubscribe is separate from listing removal.",
+        "Public-record data is generally treated as outside state privacy statutes; listing removal is largely voluntary."
+      ],
+      "sources": [
+        {"url": "https://www.beenverified.com/faq/privacy/", "date": "2027-01-01"},
+        {"url": "https://beenverified.com/svc/optout/search/optouts", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "us-peoplefinders",
+      "canonical_id": "us-peoplefinders",
+      "display_name": "PeopleFinders",
+      "country": "US",
+      "website": "https://www.peoplefinders.com",
+      "privacy_policy_url": "https://www.peoplefinders.com/about/privacy",
+      "company_name": "PeopleFinders, LLC",
+      "company_group": "PeopleFinders, LLC",
+      "aliases": ["PeopleFinders.com", "FindANeighborhood"],
+      "pathways": [
+        {
+          "id": "manual-form-optout",
+          "type": "manual_form",
+          "endpoint": "https://www.peoplefinders.com/opt-out",
+          "verified": true,
+          "identity_required": [],
+          "steps": [
+            "Open the PeopleFinders Opt-Out Form.",
+            "Enter your name and email address and follow the instructions.",
+            "Complete the record suppression form; alternatively call (877) 551-9688."
+          ],
+          "notes": "Official Notice of Right to Opt-Out confirms the online form and phone (877) 551-9688. The live form returned HTTP 403 to automated fetching; opt-out requests require no identity verification. PeopleFinders does NOT accept opt-out requests by email, fax or mail.",
+          "source_url": "https://www.peoplefinders.com/about/privacy",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["ccpa-deletion"],
+      "jurisdiction": "US",
+      "default_language": "en",
+      "limitations": [
+        "PeopleFinders does not accept opt-out requests via email, fax or mail; use the web form or phone (877) 551-9688. The customercare@peoplefinders.com address is not an opt-out channel.",
+        "Suppression only blocks records from PeopleFinders.com databases; it cannot remove data from third-party databases or source records.",
+        "Public records may reappear; PeopleFinders recommends periodically refreshing the request.",
+        "The live opt-out form returned HTTP 403 to automated fetching; browser interaction may be required.",
+        "PeopleFinders is not PeopleConnect (different operator; peoplefinder.com singular is a PeopleConnect brand)."
+      ],
+      "sources": [
+        {"url": "https://www.peoplefinders.com/about/privacy", "date": "2027-01-01"},
+        {"url": "https://www.peoplefinders.com/do-not-sell", "date": "2027-01-01"},
+        {"url": "https://www.peoplefinders.com/contact", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "us-intelius",
+      "canonical_id": "us-intelius",
+      "display_name": "Intelius",
+      "country": "US",
+      "website": "https://www.intelius.com",
+      "privacy_policy_url": "https://www.intelius.com/privacy-policy",
+      "company_name": "Intelius, LLC",
+      "company_group": "The Control Group Media Company LLC dba PeopleConnect",
+      "aliases": ["truthfinder", "instantcheckmate", "ussearch"],
+      "pathways": [
+        {
+          "id": "manual-form-suppression-center",
+          "type": "manual_form",
+          "endpoint": "https://suppression.peopleconnect.us/",
+          "verified": true,
+          "identity_required": ["email-confirmation", "email-or-phone-code"],
+          "steps": [
+            "Open the PeopleConnect Suppression Center (the Intelius opt-out page redirects here).",
+            "Enter your email address and click the verification link.",
+            "Enter your date of birth and names, select the matching record, and enter the code sent to an email address or phone number in the record."
+          ],
+          "notes": "Shared suppression endpoint for PeopleConnect brands including Intelius, TruthFinder, Instant Checkmate and US Search. Official route is the tool; no opt-out email is documented (privacy@intelius.com is listed in the California registry but not as an opt-out channel).",
+          "source_url": "https://www.intelius.com/opt-out/",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["ccpa-deletion"],
+      "jurisdiction": "US",
+      "default_language": "en",
+      "limitations": [
+        "The suppression tool covers only Public Data returned for a name search on PeopleConnect people-search sites; it does not cover phone, address or email searches, Classmates.com, user data or third-party sources.",
+        "Multiple records may need separate suppression requests.",
+        "No opt-out email is documented; the official route is the PeopleConnect Suppression Center.",
+        "Older/current ownership above PeopleConnect is unverified; the group operator is The Control Group Media Company LLC dba PeopleConnect.",
+        "Public-record data is generally treated as outside state privacy statutes; listing suppression is largely voluntary."
+      ],
+      "sources": [
+        {"url": "https://www.intelius.com/privacy-policy", "date": "2027-01-01"},
+        {"url": "https://www.intelius.com/opt-out/", "date": "2027-01-01"},
+        {"url": "https://suppression.peopleconnect.us/", "date": "2027-01-01"},
+        {"url": "https://peopleconnect.us/terms-of-use/", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    }
+  ]
+}

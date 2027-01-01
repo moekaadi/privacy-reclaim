@@ -1,0 +1,272 @@
+{
+  "country": "DK",
+  "services": [
+    {
+      "id": "dk-krak",
+      "canonical_id": "dk-krak",
+      "display_name": "Krak",
+      "country": "DK",
+      "website": "https://www.krak.dk",
+      "privacy_policy_url": "https://www.krak.dk/hjaelp/vilkaar/privatlivspolitik",
+      "company_name": "Krak A/S",
+      "company_group": "Eniro Group AB",
+      "aliases": ["Krak.dk"],
+      "pathways": [
+        {
+          "id": "self-service-mitid",
+          "type": "self_service",
+          "endpoint": "https://opdater.krak.dk/person",
+          "verified": true,
+          "identity_required": ["mitid", "sms-code"],
+          "steps": [
+            "Open Krak's self-service page for personal data.",
+            "Find your name and log in with MitID.",
+            "Edit or remove your personal data; confirm with the SMS one-time code if prompted."
+          ],
+          "notes": "Official MitID self-service; free. Cannot be automated.",
+          "source_url": "https://opdater.krak.dk/person",
+          "verified_date": "2027-01-01"
+        },
+        {
+          "id": "email-shared-eniro",
+          "type": "email",
+          "endpoint": "Privacy@krak.dk",
+          "verified": false,
+          "identity_required": [],
+          "steps": [],
+          "notes": "Address comes from the Eniro RTBF DK PDF (https://static5.eniro.com/rfi/RTBF_DK.pdf) as recorded in Phase 1 research. Re-verification on 2027-01-01: krak.dk returned HTTP 403 and the PDF could not be fetched by the web tool, so the address is not confirmed on a live page. Manual-only until confirmed in a browser.",
+          "source_url": "https://static5.eniro.com/rfi/RTBF_DK.pdf",
+          "verified_date": "2027-01-01"
+        },
+        {
+          "id": "manual-form-rtbf-pdf",
+          "type": "manual_form",
+          "endpoint": "https://static5.eniro.com/rfi/RTBF_DK.pdf",
+          "verified": true,
+          "identity_required": ["signed-form", "id-copy"],
+          "steps": [
+            "Download and complete the Eniro right-to-be-forgotten PDF form.",
+            "Sign it and attach a copy of a driver's licence or passport.",
+            "Send it by post to Krak A/S, Vesterbrogade 149, 1620 København V, Att.: Dataansvarlig, or by email to the address in the form."
+          ],
+          "notes": "High-sensitivity route: requires your signature and a copy of government ID. privacy-reclaim never collects or submits ID documents; this route is guided manual only. The form asks no CPR number.",
+          "source_url": "https://static5.eniro.com/rfi/RTBF_DK.pdf",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["gdpr-art-17", "gdpr-art-21", "marketing"],
+      "jurisdiction": "DK",
+      "default_language": "da",
+      "limitations": [
+        "Source data is supplied by telecom operators; a request to Krak alone may be overwritten when the operator sends a fresh file, unless the operator also suppresses the number.",
+        "Policy states updates from some telecom operators are not daily; changes can take weeks.",
+        "Advertiser/customer records are explicitly out of scope of the RTBF form.",
+        "Self-service needs MitID and the registered phone; privacy-reclaim cannot complete it.",
+        "Shared controller (Krak A/S, CVR 18936984) and shared email endpoint with De Gule Sider; policy page returned HTTP 403 to this environment."
+      ],
+      "sources": [
+        {"url": "https://www.krak.dk/hjaelp/vilkaar/privatlivspolitik", "date": "2027-01-01"},
+        {"url": "https://opdater.krak.dk/person", "date": "2027-01-01"},
+        {"url": "https://static5.eniro.com/rfi/RTBF_DK.pdf", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "dk-degulesider",
+      "canonical_id": "dk-krak",
+      "display_name": "De Gule Sider",
+      "country": "DK",
+      "website": "https://www.degulesider.dk",
+      "privacy_policy_url": "https://www.degulesider.dk/hjaelp/vilkaar/privatlivspolitik",
+      "company_name": "Krak A/S",
+      "company_group": "Eniro Group AB",
+      "aliases": ["De Gule Sider", "degulesider.dk"],
+      "pathways": [
+        {
+          "id": "self-service-mitid",
+          "type": "self_service",
+          "endpoint": "https://www.degulesider.dk/kundeservice/private",
+          "verified": true,
+          "identity_required": ["mitid", "sms-code"],
+          "steps": [
+            "Open the De Gule Sider private customer-service page.",
+            "Choose self-service and find your listing.",
+            "Log in with MitID and edit or delete your details."
+          ],
+          "notes": "Official entry page for De Gule Sider self-service; the exact deep link was not identified in Phase 1.",
+          "source_url": "https://www.degulesider.dk/kundeservice/private",
+          "verified_date": "2027-01-01"
+        },
+        {
+          "id": "email-shared-eniro",
+          "type": "email",
+          "endpoint": "Privacy@krak.dk",
+          "verified": false,
+          "identity_required": [],
+          "steps": [],
+          "notes": "Shared Eniro/Krak deletion channel with the same controller (Krak A/S). Address comes from the Eniro RTBF DK PDF; re-verification on 2027-01-01 found the DGS policy live but the email is obfuscated in the page and the PDF could not be fetched by the web tool. Manual-only until confirmed in a browser.",
+          "source_url": "https://static5.eniro.com/rfi/RTBF_DK.pdf",
+          "verified_date": "2027-01-01"
+        },
+        {
+          "id": "manual-form-rtbf-pdf",
+          "type": "manual_form",
+          "endpoint": "https://static5.eniro.com/rfi/RTBF_DK.pdf",
+          "verified": true,
+          "identity_required": ["signed-form", "id-copy"],
+          "steps": [
+            "Download and complete the Eniro right-to-be-forgotten PDF form.",
+            "Sign it and attach a copy of government ID.",
+            "Send it to Krak A/S as instructed on the form; state that the request covers De Gule Sider."
+          ],
+          "notes": "The PDF names Krak A/S; acceptance for the De Gule Sider brand is INTERPRETATION based on the shared controller. Requires signature and ID copy; never automated.",
+          "source_url": "https://static5.eniro.com/rfi/RTBF_DK.pdf",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["gdpr-art-17", "gdpr-art-21", "marketing"],
+      "jurisdiction": "DK",
+      "default_language": "da",
+      "limitations": [
+        "Same controller as Krak (Krak A/S, CVR 18936984); one deletion channel covers both brands in practice, but acceptance for the DGS brand is not explicitly stated.",
+        "No De Gule Sider-branded RTBF PDF was found; the Eniro/Krak PDF names only Krak A/S.",
+        "Operator-sourced data may reappear, updates lag, and MitID is required for self-service.",
+        "Advertiser data is excluded from the RTBF route.",
+        "Policy text on the DGS page still refers to krak.dk throughout."
+      ],
+      "sources": [
+        {"url": "https://www.degulesider.dk/hjaelp/vilkaar/privatlivspolitik", "date": "2027-01-01"},
+        {"url": "https://www.degulesider.dk/kundeservice/private", "date": "2027-01-01"},
+        {"url": "https://static5.eniro.com/rfi/RTBF_DK.pdf", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "dk-paqle",
+      "canonical_id": "dk-paqle",
+      "display_name": "Paqle",
+      "country": "DK",
+      "website": "https://www.paqle.dk",
+      "privacy_policy_url": "https://www.paqle.dk/about/privacy-policy",
+      "company_name": "Paqle ApS",
+      "company_group": "Unifiers ApS",
+      "aliases": ["Paqle.dk", "Paqle.com"],
+      "pathways": [
+        {
+          "id": "email-gdpr",
+          "type": "email",
+          "endpoint": "gdpr@paqle.com",
+          "verified": false,
+          "identity_required": [],
+          "steps": [],
+          "notes": "Address is published in the Paqle privacy policy/FAQ as recorded in Phase 1 research (read from the search index because the page is JS-rendered). Re-verification on 2027-01-01: paqle.dk returned only its navigation shell, so the address is not confirmed on the live page. Manual-only until confirmed in a browser.",
+          "source_url": "https://www.paqle.dk/about/privacy-policy",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["gdpr-art-17", "gdpr-art-21", "marketing"],
+      "jurisdiction": "DK",
+      "default_language": "da",
+      "limitations": [
+        "No self-service deletion; Paqle's FAQ describes an editorial corrections process which may be narrower than GDPR Article 17 erasure.",
+        "Data is aggregated from public web/media and may reappear.",
+        "Whether Paqle's own public profile database is a notified media database is unverified; if notified, GDPR erasure rights may be replaced by the media-database regime.",
+        "Ownership/address details on Paqle's own about page are outdated; use email contact only.",
+        "Email page is JS-rendered and the address could not be re-confirmed on the live page on 2027-01-01."
+      ],
+      "sources": [
+        {"url": "https://www.paqle.dk/about/privacy-policy", "date": "2027-01-01"},
+        {"url": "https://www.paqle.dk/about/gdpr", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "dk-proff",
+      "canonical_id": "dk-proff",
+      "display_name": "Proff",
+      "country": "DK",
+      "website": "https://www.proff.dk",
+      "privacy_policy_url": "https://www.proff.dk/info/integritetspolicy/",
+      "company_name": "Proff ApS",
+      "company_group": "Enento Group Plc",
+      "aliases": ["Proff.dk"],
+      "pathways": [
+        {
+          "id": "email-proff",
+          "type": "email",
+          "endpoint": "proff@proff.dk",
+          "verified": true,
+          "identity_required": [],
+          "steps": [],
+          "notes": "Published on the official privacy notice for business data subjects (fetched 2027-01-01) for access, rectification, erasure, restriction and objection requests.",
+          "source_url": "https://www.proff.dk/info/privacy-notice-business/",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["gdpr-art-17", "gdpr-art-21", "marketing"],
+      "jurisdiction": "DK",
+      "default_language": "da",
+      "limitations": [
+        "Proff does not remove a company profile while the company is active in CVR; removal/update is only possible once the company is no longer active.",
+        "Published data concerns role holders, owners, shareholders and beneficial owners of Danish companies, not general private individuals or private phone numbers.",
+        "Data comes from CVR and Risika; Proff's copy is only one copy and can reappear after a CVR update.",
+        "No dedicated removal form or self-service was found; email is the only documented route.",
+        "No CPR requirement is stated."
+      ],
+      "sources": [
+        {"url": "https://www.proff.dk/info/integritetspolicy/", "date": "2027-01-01"},
+        {"url": "https://www.proff.dk/info/privacy-notice-business/", "date": "2027-01-01"},
+        {"url": "https://www.proff.dk/info/hjaelp-kontakt/", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "dk-findvirk",
+      "canonical_id": "dk-findvirk",
+      "display_name": "Findvirk",
+      "country": "DK",
+      "website": "https://findvirk.dk",
+      "privacy_policy_url": "https://findvirk.dk/privatliv",
+      "company_name": "DanskAdresseAPI (Findvirk)",
+      "company_group": "Independent sole proprietorship",
+      "aliases": ["Findvirk.dk"],
+      "pathways": [
+        {
+          "id": "manual-form-remove",
+          "type": "manual_form",
+          "endpoint": "https://findvirk.dk/fjern-data",
+          "verified": true,
+          "identity_required": ["name", "email"],
+          "steps": [
+            "Open the Findvirk removal page and search for your name, company or CVR number.",
+            "Select the exact record to remove and state the reason.",
+            "Submit your contact name and email; you will receive a reply within 30 days."
+          ],
+          "notes": "Official free removal form (fetched 2027-01-01). A granted removal also applies to DanskCVRAPI, Findvirk's CVR data source. No CPR number or ID copy is requested.",
+          "source_url": "https://findvirk.dk/fjern-data",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["gdpr-art-17", "gdpr-art-21"],
+      "jurisdiction": "DK",
+      "default_language": "da",
+      "limitations": [
+        "The data comes from the official CVR register; Findvirk can only remove its copy (and DanskCVRAPI's) and the data remains in CVR.",
+        "Removal covers CVR-derived personal/role data, CVR personsider, personally owned businesses and a company address registered at a private residence; it does not cover phone-directory listings or other web copies.",
+        "Records may reappear after future CVR updates unless suppression is retained.",
+        "Replaces 118.dk (closed January/February 2026, Nuuday A/S); Findvirk is an independent controller, CVR 41892358."
+      ],
+      "sources": [
+        {"url": "https://findvirk.dk/fjern-data", "date": "2027-01-01"},
+        {"url": "https://findvirk.dk/privatliv", "date": "2027-01-01"},
+        {"url": "https://findvirk.dk/om", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    }
+  ]
+}

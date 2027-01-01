@@ -1,0 +1,309 @@
+{
+  "country": "SE",
+  "services": [
+    {
+      "id": "se-hitta",
+      "canonical_id": "se-hitta",
+      "display_name": "Hitta",
+      "country": "SE",
+      "website": "https://hitta.se",
+      "privacy_policy_url": "https://hitta.se/din-integritet",
+      "company_name": "Hittapunktse AB",
+      "company_group": "Fonecta Group Oy",
+      "aliases": ["Hitta.se"],
+      "pathways": [
+        {
+          "id": "self-service-bankid",
+          "type": "self_service",
+          "endpoint": "https://hitta.se/kontakta-oss/ta-bort-kontaktsida",
+          "verified": true,
+          "identity_required": ["bankid"],
+          "steps": [
+            "Open the Hitta removal page and search for your contact page.",
+            "Verify your identity with Mobile BankID.",
+            "Choose to remove or hide the contact page."
+          ],
+          "notes": "Official removal page (fetched 2027-01-01). Without BankID Hitta accepts a written request with an ID copy by post; no customer-service email is published on the policy page.",
+          "source_url": "https://hitta.se/kontakta-oss/ta-bort-kontaktsida",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["gdpr-art-17"],
+      "jurisdiction": "SE",
+      "default_language": "sv",
+      "limitations": [
+        "Removal affects only hitta.se and does not propagate to other directories or source registers (SPAR, telecom operators).",
+        "Hitta holds a utgivningsbevis (permit 2004-06-23 to 2034-06-22) and states GDPR does not apply to its published directory data; the request is a polite voluntary request.",
+        "Removal requires BankID or a written request with an ID copy; privacy-reclaim cannot complete BankID.",
+        "No customer-service email address is published on hitta.se; the policy only offers a support form/chat and postal address."
+      ],
+      "sources": [
+        {"url": "https://hitta.se/din-integritet", "date": "2027-01-01"},
+        {"url": "https://hitta.se/kontakta-oss/ta-bort-kontaktsida", "date": "2027-01-01"},
+        {"url": "https://support.hitta.se/faq/dölj-alla-mina-uppgifter-från-hitta.se", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "se-eniro",
+      "canonical_id": "se-eniro",
+      "display_name": "Eniro",
+      "country": "SE",
+      "website": "https://eniro.se",
+      "privacy_policy_url": "https://eniro.se/hjalp/villkor/integritetspolicy",
+      "company_name": "Eniro Sverige AB",
+      "company_group": "Eniro Group AB (publ)",
+      "aliases": ["Eniro.se"],
+      "pathways": [
+        {
+          "id": "self-service-bankid",
+          "type": "self_service",
+          "endpoint": "https://uppdatera.eniro.se/person",
+          "verified": true,
+          "identity_required": ["bankid"],
+          "steps": [
+            "Open Eniro's self-service page for private persons.",
+            "Search for your profile and log in with BankID.",
+            "Choose 'Dölj mig' or remove the profile."
+          ],
+          "notes": "Self-service referenced from Eniro's official person-search and contact pages; BankID required.",
+          "source_url": "https://eniro.se/hjalp/personsok",
+          "verified_date": "2027-01-01"
+        },
+        {
+          "id": "manual-form-customer-service",
+          "type": "manual_form",
+          "endpoint": "https://eniro.se/kundservice/privat",
+          "verified": true,
+          "identity_required": ["record-details"],
+          "steps": [
+            "Open the private customer-service form.",
+            "Describe your removal request and provide details to identify your record.",
+            "Submit the form and keep the confirmation."
+          ],
+          "notes": "Official private customer-service form for users without BankID. No DPO email is published un-obfuscated; the policy shows a protected address only.",
+          "source_url": "https://eniro.se/hjalp/villkor/integritetspolicy",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["gdpr-art-17", "gdpr-art-21"],
+      "jurisdiction": "SE",
+      "default_language": "sv",
+      "limitations": [
+        "Eniro holds a utgivningsbevis (permit 2009-11-04 to 2029-12-10) and states GDPR does not apply where it would conflict with freedom of expression.",
+        "Removal from Eniro does not remove data from Skatteverket, telecom operators or other directories; Eniro also sources address data from Valitive AB.",
+        "The DPO email in the privacy policy is obfuscated; no email endpoint is recorded and the customer-service form or BankID self-service must be used."
+      ],
+      "sources": [
+        {"url": "https://eniro.se/hjalp/villkor/integritetspolicy", "date": "2027-01-01"},
+        {"url": "https://eniro.se/hjalp/personsok", "date": "2027-01-01"},
+        {"url": "https://eniro.se/kundservice/privat", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "se-ratsit",
+      "canonical_id": "se-ratsit",
+      "display_name": "Ratsit",
+      "country": "SE",
+      "website": "https://ratsit.se",
+      "privacy_policy_url": "https://ratsit.se/info/personuppgiftspolicy",
+      "company_name": "Ratsit AB",
+      "company_group": "Ratsit AB",
+      "aliases": ["Ratsit.se"],
+      "pathways": [
+        {
+          "id": "email-gdpr",
+          "type": "email",
+          "endpoint": "gdpr@ratsit.se",
+          "verified": true,
+          "identity_required": [],
+          "steps": [],
+          "notes": "Published in the Ratsit privacy policy; the policy states erasure/access requests are answered within 30 days. An alternative is the contact form at https://www.ratsit.se/kontakt.",
+          "source_url": "https://ratsit.se/info/personuppgiftspolicy",
+          "verified_date": "2027-01-01"
+        },
+        {
+          "id": "self-service-bankid",
+          "type": "self_service",
+          "endpoint": "https://www.ratsit.se/tabort",
+          "verified": true,
+          "identity_required": ["bankid"],
+          "steps": [
+            "Open 'Ta bort dig från Ratsit'.",
+            "Identify yourself with BankID.",
+            "Confirm removal and allow up to 24 hours for it to take effect."
+          ],
+          "notes": "Official removal page; free, removal may take up to 24 hours.",
+          "source_url": "https://www.ratsit.se/tabort",
+          "verified_date": "2027-01-01"
+        },
+        {
+          "id": "manual-form-contact",
+          "type": "manual_form",
+          "endpoint": "https://www.ratsit.se/kontakt",
+          "verified": true,
+          "identity_required": ["record-details"],
+          "steps": [
+            "Open the Ratsit contact form.",
+            "Enter your contact details and describe the removal request.",
+            "Submit the form."
+          ],
+          "notes": "Official contact form published alongside gdpr@ratsit.se in the privacy policy.",
+          "source_url": "https://ratsit.se/info/personuppgiftspolicy",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["gdpr-art-17", "gdpr-art-21"],
+      "jurisdiction": "SE",
+      "default_language": "sv",
+      "limitations": [
+        "Ratsit holds a utgivningsbevis (permit 2007-03-08 to 2027-04-27); re-check the Mediemyndigheten register after the 2027-04-27 expiry.",
+        "Removal is from the public Ratsit search; data remains in source registers and other directories and may reappear after moves or number changes.",
+        "Business/company information is separate from the personal profile.",
+        "A GDPR erasure request may result in blocking rather than true deletion of the underlying record."
+      ],
+      "sources": [
+        {"url": "https://ratsit.se/info/personuppgiftspolicy", "date": "2027-01-01"},
+        {"url": "https://www.ratsit.se/tabort", "date": "2027-01-01"},
+        {"url": "https://www.ratsit.se/info/om-ratsit/lagar-och-juridik", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "se-mrkoll",
+      "canonical_id": "se-mrkoll",
+      "display_name": "Mrkoll",
+      "country": "SE",
+      "website": "https://mrkoll.se",
+      "privacy_policy_url": "https://mrkoll.se/om/integritetspolicy/",
+      "company_name": "Nusvar AB",
+      "company_group": "Nusvar AB",
+      "aliases": ["Mrkoll.se"],
+      "pathways": [
+        {
+          "id": "self-service-bankid",
+          "type": "self_service",
+          "endpoint": "https://mrkoll.se/om/ta-bort",
+          "verified": true,
+          "identity_required": ["bankid"],
+          "steps": [
+            "Open 'Ta bort dig från Mrkoll'.",
+            "Identify yourself with BankID.",
+            "Confirm full removal; it may take up to 24 hours."
+          ],
+          "notes": "Official full-removal page.",
+          "source_url": "https://mrkoll.se/om/ta-bort",
+          "verified_date": "2027-01-01"
+        },
+        {
+          "id": "self-service-hide-partial",
+          "type": "self_service",
+          "endpoint": "https://mrkoll.se/om/andra-uppgifter",
+          "verified": true,
+          "identity_required": ["bankid"],
+          "steps": [
+            "Open 'Ändra uppgifter'.",
+            "Log in with Mobile BankID.",
+            "Hide phone numbers and/or temporarily hide the distribution address; allow up to 7 days."
+          ],
+          "notes": "Partial hiding only (phone/distribution address), not full removal.",
+          "source_url": "https://mrkoll.se/om/andra-uppgifter",
+          "verified_date": "2027-01-01"
+        },
+        {
+          "id": "manual-form-customer-service",
+          "type": "manual_form",
+          "endpoint": "https://mrkoll.se/om/kundservice/",
+          "verified": true,
+          "identity_required": ["record-details"],
+          "steps": [
+            "Open Mrkoll customer service.",
+            "Describe the removal or correction request.",
+            "Submit the form."
+          ],
+          "notes": "Official customer-service form. No email address is published un-obfuscated on the policy page.",
+          "source_url": "https://mrkoll.se/om/kundservice/",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["gdpr-art-17", "gdpr_art17_imy_2026"],
+      "jurisdiction": "SE",
+      "default_language": "sv",
+      "limitations": [
+        "Mrkoll holds a utgivningsbevis (permit 2018-10-05 to 2028-10-04) and states GDPR does not apply; full removal is via BankID.",
+        "IMY decision IMY-2025-11707 of 2026-11-03 found Nusvar AB violated GDPR Article 17.1 and issued a reprimand; the decision is appealable and may be appealed.",
+        "The /om/andra-uppgifter route only hides phone/address and is not a full removal.",
+        "No email address is published (the policy contact is obfuscated); use the form or BankID flow.",
+        "Company info and court records are separate; removing the person profile may not remove all court-related records."
+      ],
+      "sources": [
+        {"url": "https://mrkoll.se/om/integritetspolicy/", "date": "2027-01-01"},
+        {"url": "https://mrkoll.se/om/ta-bort", "date": "2027-01-01"},
+        {"url": "https://mrkoll.se/om/utgivningsbevis", "date": "2027-01-01"},
+        {"url": "https://imy.se/tillsyner/nusvar-ab2", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "se-merinfo",
+      "canonical_id": "se-merinfo",
+      "display_name": "Merinfo",
+      "country": "SE",
+      "website": "https://merinfo.se",
+      "privacy_policy_url": "https://merinfo.se/integritetspolicy",
+      "company_name": "Merinfo Sverige AB",
+      "company_group": "Merinfo Sverige AB",
+      "aliases": ["Merinfo.se"],
+      "pathways": [
+        {
+          "id": "email-info",
+          "type": "email",
+          "endpoint": "info@merinfo.se",
+          "verified": true,
+          "identity_required": [],
+          "steps": [],
+          "notes": "Published in both the privacy policy and the 'Om Merinfo.se' page, which states removal requests can be sent to info@merinfo.se.",
+          "source_url": "https://www.merinfo.se/om",
+          "verified_date": "2027-01-01"
+        },
+        {
+          "id": "self-service-bankid",
+          "type": "self_service",
+          "endpoint": "https://www.merinfo.se/ta-bort-mina-uppgifter",
+          "verified": true,
+          "identity_required": ["bankid"],
+          "steps": [
+            "Open Merinfo's 'Ta bort mig från Merinfo.se' page in a browser.",
+            "Follow the removal flow and verify with BankID if prompted.",
+            "Submit the removal request."
+          ],
+          "notes": "Official removal page; JS-rendered and only its shell was returned on fetch. BankID mechanics per third-party guides (PARTIAL).",
+          "source_url": "https://www.merinfo.se/ta-bort-mina-uppgifter",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["gdpr-art-17"],
+      "jurisdiction": "SE",
+      "default_language": "sv",
+      "limitations": [
+        "Company information cannot be removed.",
+        "Data mirrors source registers; removal is from Merinfo only and may be re-fetched.",
+        "No handling time is published.",
+        "The removal page is JS-rendered; exact BankID steps should be checked in a browser.",
+        "Merinfo holds a utgivningsbevis (permit 2013-03-04 to 2033-03-23) and states GDPR does not apply where it conflicts with YGL."
+      ],
+      "sources": [
+        {"url": "https://merinfo.se/integritetspolicy", "date": "2027-01-01"},
+        {"url": "https://www.merinfo.se/om", "date": "2027-01-01"},
+        {"url": "https://www.merinfo.se/ta-bort-mina-uppgifter", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    }
+  ]
+}

@@ -518,3 +518,29 @@ verified, currently live, free removal form, a clear controller, no CPR
 requirement, and explicit handling of CVR personsider. Retain the caveat
 that it is a CVR-data people-search, not a telephone directory, and that
 removal cannot change the official CVR register.
+
+---
+
+## Addendum — Task 10 re-verification (2027-01-01)
+
+Re-fetched privacy-policy and email-source URLs with the web fetch tool before
+populating `registries/dk.json`.
+
+| URL | Date | Result |
+|---|---|---|
+| https://www.krak.dk/hjaelp/vilkaar/privatlivspolitik | 2027-01-01 | HTTP 403 (Cloudflare); content not readable. |
+| https://www.krak.dk/kundeservice/private | 2027-01-01 | HTTP 403. |
+| https://static5.eniro.com/rfi/RTBF_DK.pdf | 2027-01-01 | Not readable: fetch tool returned "unsupported content type: application/pdf"; `Privacy@krak.dk` not directly confirmed. |
+| https://www.degulesider.dk/hjaelp/vilkaar/privatlivspolitik | 2027-01-01 | HTTP 200; policy readable, confirms Krak A/S controller; DPO email obfuscated, no un-obfuscated address. |
+| https://www.paqle.dk/about/privacy-policy | 2027-01-01 | HTTP 200 but JS shell only; `gdpr@paqle.com` not visible. |
+| https://www.paqle.dk/about/gdpr | 2027-01-01 | HTTP 200 but JS shell only; no email text. |
+| https://www.proff.dk/info/integritetspolicy/ | 2027-01-01 | HTTP 200 but navigation shell only; no email text. |
+| https://www.proff.dk/info/privacy-notice-business/ | 2027-01-01 | HTTP 200; `proff@proff.dk` confirmed for erasure/objection requests. |
+| https://findvirk.dk/fjern-data | 2027-01-01 | HTTP 200; removal form live, 30-day response, covers DanskCVRAPI. |
+| https://findvirk.dk/privatliv | 2027-01-01 | HTTP 200; policy live, controller CVR 41892358. |
+
+Outcome encoded in the registry: Proff email `verified: true`; Krak and De
+Gule Sider shared email `Privacy@krak.dk` `verified: false` (403/PDF
+unreadable) with explanatory notes; Paqle `gdpr@paqle.com` `verified: false`
+(JS shell) with notes. Krak/DGS keep separate self-service pathways and carry
+the same shared endpoint. Findvirk form is `verified: true`.

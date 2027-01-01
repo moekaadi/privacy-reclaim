@@ -540,3 +540,26 @@ Secondary sources used only where labeled:
   PeopleConnect DOB/name flow, Whitepages phone-call code). These are marked `[THIRD-PARTY]`.
 
 No requests were submitted, no forms completed, no accounts created, no emails sent.
+
+---
+
+## Addendum — Task 10 re-verification (2027-01-01)
+
+Re-fetched privacy-policy and email-source URLs with the web fetch tool before
+populating `registries/us.json`.
+
+| URL | Date | Result |
+|---|---|---|
+| https://www.whitepages.com/privacy | 2027-01-01 | HTTP 200; policy live. |
+| https://www.whitepages.com/privacy/consumer-rights | 2027-01-01 | HTTP 200; `privacyrequest@whitepages.com` confirmed; opt-out tool described. |
+| https://www.spokeo.com/privacy-policy | 2027-01-01 | HTTP 200; `privacy@spokeo.com` listed as DPO contact. |
+| https://www.spokeo.com/optout | 2027-01-01 | HTTP 200; `privacy@spokeo.com` confirmed; per-listing opt-out with email confirmation. |
+| https://www.beenverified.com/faq/privacy/ | 2027-01-01 | HTTP 200; `privacy@beenverified.com` confirmed for opt-out/deletion/correction. |
+| https://www.peoplefinders.com/about/privacy | 2027-01-01 | HTTP 200; opt-out via form/phone; no email opt-out accepted. |
+| https://www.intelius.com/privacy-policy | 2027-01-01 | HTTP 200; policy live; contact email obfuscated. |
+| https://www.intelius.com/opt-out/ | 2027-01-01 | HTTP 200; page returns the PeopleConnect Suppression Center. |
+
+Outcome encoded in the registry: Whitepages, Spokeo and BeenVerified email
+pathways `verified: true`; PeopleFinders has no email pathway and records the
+explicit email refusal in limitations; Intelius uses the shared
+`https://suppression.peopleconnect.us/` form.

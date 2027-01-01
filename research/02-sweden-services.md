@@ -477,3 +477,23 @@ population, but a removal at one does not propagate to the others.
 - Eniro pages returned Cloudflare HTTP 403 to this environment; content
   marked PARTIAL is based on indexed official text, not a direct read.
 - No emails were sent, no forms submitted, no login/BankID initiated.
+
+---
+
+## Addendum — Task 10 re-verification (2027-01-01)
+
+Re-fetched privacy-policy and email-source URLs with the web fetch tool before
+populating `registries/se.json`.
+
+| URL | Date | Result |
+|---|---|---|
+| https://hitta.se/din-integritet | 2027-01-01 | HTTP 200; policy readable; no email published (form/chat only). |
+| https://eniro.se/hjalp/villkor/integritetspolicy | 2027-01-01 | HTTP 200 (previous 403 no longer observed); DPO email obfuscated ("[email protected]"); no email recorded. |
+| https://ratsit.se/info/personuppgiftspolicy | 2027-01-01 | HTTP 200; `gdpr@ratsit.se` confirmed; 30-day response stated. |
+| https://mrkoll.se/om/integritetspolicy/ | 2027-01-01 | HTTP 200; contact email obfuscated; no email recorded. |
+| https://merinfo.se/integritetspolicy | 2027-01-01 | HTTP 200; `info@merinfo.se` confirmed. |
+| https://www.merinfo.se/om | 2027-01-01 | HTTP 200; `info@merinfo.se` confirmed for removal requests. |
+
+Outcome encoded in the registry: Ratsit and Merinfo email pathways
+`verified: true`; Hitta, Eniro and Mrkoll have no email pathway. No private
+individuals' data was collected.
