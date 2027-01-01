@@ -1,0 +1,49 @@
+{
+  "country": "SE",
+  "services": [
+    {
+      "id": "se-testbroker",
+      "canonical_id": "se-testbroker",
+      "display_name": "Testbroker Sweden",
+      "country": "SE",
+      "website": "https://se-testbroker.example.org",
+      "privacy_policy_url": "https://se-testbroker.example.org/privacy",
+      "company_name": "Testbroker AB",
+      "company_group": "Example Group",
+      "aliases": ["Testbroker SE"],
+      "pathways": [
+        {
+          "id": "email",
+          "type": "email",
+          "endpoint": "gdpr@se-testbroker.example.org",
+          "verified": true,
+          "identity_required": [],
+          "steps": [],
+          "notes": "Fictitious test endpoint.",
+          "source_url": "https://se-testbroker.example.org/privacy",
+          "verified_date": "2027-01-01"
+        },
+        {
+          "id": "self-service",
+          "type": "self_service",
+          "endpoint": "https://se-testbroker.example.org/remove",
+          "verified": true,
+          "identity_required": ["bankid"],
+          "steps": ["Log in with BankID", "Submit the removal form"],
+          "notes": "Fictitious self-service portal.",
+          "source_url": "https://se-testbroker.example.org/privacy",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["gdpr-art-17"],
+      "jurisdiction": "SE",
+      "default_language": "sv",
+      "limitations": ["Fictitious service used only for tests."],
+      "sources": [
+        {"url": "https://se-testbroker.example.org/privacy", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    }
+  ]
+}

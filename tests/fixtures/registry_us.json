@@ -1,0 +1,38 @@
+{
+  "country": "US",
+  "services": [
+    {
+      "id": "us-testbroker",
+      "canonical_id": "us-testbroker",
+      "display_name": "Testbroker United States",
+      "country": "US",
+      "website": "https://us-testbroker.example.org",
+      "privacy_policy_url": "https://us-testbroker.example.org/privacy",
+      "company_name": "Testbroker Inc.",
+      "company_group": "Example Group",
+      "aliases": ["Testbroker US"],
+      "pathways": [
+        {
+          "id": "opt-out-form",
+          "type": "manual_form",
+          "endpoint": "https://us-testbroker.example.org/opt-out",
+          "verified": true,
+          "identity_required": ["email"],
+          "steps": ["Open the opt-out form", "Submit the email address"],
+          "notes": "Fictitious opt-out form.",
+          "source_url": "https://us-testbroker.example.org/privacy",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["ccpa-deletion"],
+      "jurisdiction": "US",
+      "default_language": "en",
+      "limitations": ["Fictitious service used only for tests."],
+      "sources": [
+        {"url": "https://us-testbroker.example.org/privacy", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    }
+  ]
+}

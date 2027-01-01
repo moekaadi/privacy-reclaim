@@ -1,0 +1,115 @@
+{
+  "country": "DK",
+  "services": [
+    {
+      "id": "dk-testbroker-a",
+      "canonical_id": "dk-testbroker-a",
+      "display_name": "Testbroker Denmark A",
+      "country": "DK",
+      "website": "https://dk-testbroker-a.example.org",
+      "privacy_policy_url": "https://dk-testbroker-a.example.org/privacy",
+      "company_name": "Testbroker A ApS",
+      "company_group": "Example Group",
+      "aliases": ["Testbroker DK A"],
+      "pathways": [
+        {
+          "id": "email",
+          "type": "email",
+          "endpoint": "privacy@dk-shared.example.org",
+          "verified": true,
+          "identity_required": [],
+          "steps": [],
+          "notes": "Shared fictitious endpoint.",
+          "source_url": "https://dk-testbroker-a.example.org/privacy",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["gdpr-art-17"],
+      "jurisdiction": "DK",
+      "default_language": "da",
+      "limitations": ["Fictitious service used only for tests."],
+      "sources": [
+        {"url": "https://dk-testbroker-a.example.org/privacy", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "dk-testbroker-b",
+      "canonical_id": "dk-testbroker-a",
+      "display_name": "Testbroker Denmark B",
+      "country": "DK",
+      "website": "https://dk-testbroker-b.example.org",
+      "privacy_policy_url": "https://dk-testbroker-b.example.org/privacy",
+      "company_name": "Testbroker B ApS",
+      "company_group": "Example Group",
+      "aliases": ["Testbroker DK B"],
+      "pathways": [
+        {
+          "id": "email",
+          "type": "email",
+          "endpoint": "privacy@dk-shared.example.org",
+          "verified": true,
+          "identity_required": [],
+          "steps": [],
+          "notes": "Shared fictitious endpoint (alias brand).",
+          "source_url": "https://dk-testbroker-b.example.org/privacy",
+          "verified_date": "2027-01-01"
+        },
+        {
+          "id": "email-unverified",
+          "type": "email",
+          "endpoint": "privacy-unverified@dk-testbroker-b.example.org",
+          "verified": false,
+          "identity_required": [],
+          "steps": [],
+          "notes": "Fictitious unverified endpoint; must never be used for sending.",
+          "source_url": "https://dk-testbroker-b.example.org/privacy",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["gdpr-art-17"],
+      "jurisdiction": "DK",
+      "default_language": "da",
+      "limitations": ["Fictitious service used only for tests."],
+      "sources": [
+        {"url": "https://dk-testbroker-b.example.org/privacy", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "dk-testbroker-inactive",
+      "canonical_id": "dk-testbroker-inactive",
+      "display_name": "Testbroker Denmark Inactive",
+      "country": "DK",
+      "website": "https://dk-testbroker-inactive.example.org",
+      "privacy_policy_url": "https://dk-testbroker-inactive.example.org/privacy",
+      "company_name": "Testbroker Inactive ApS",
+      "company_group": "Example Group",
+      "aliases": [],
+      "pathways": [
+        {
+          "id": "email",
+          "type": "email",
+          "endpoint": "privacy@dk-testbroker-inactive.example.org",
+          "verified": true,
+          "identity_required": [],
+          "steps": [],
+          "notes": "Fictitious inactive service endpoint.",
+          "source_url": "https://dk-testbroker-inactive.example.org/privacy",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["gdpr-art-17"],
+      "jurisdiction": "DK",
+      "default_language": "da",
+      "limitations": ["Fictitious service used only for tests."],
+      "sources": [
+        {"url": "https://dk-testbroker-inactive.example.org/privacy", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "inactive"
+    }
+  ]
+}
