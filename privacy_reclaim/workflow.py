@@ -74,7 +74,7 @@ def plan_requests(
             continue
 
         if kind == "email":
-            if db.sends_today() >= MAX_PER_DAY:
+            if db.sends_today() + email_planned_count >= MAX_PER_DAY:
                 planned.append(PlannedRequest(service, primary, kind, "daily_limit"))
                 continue
             if email_planned_count >= effective_limit:

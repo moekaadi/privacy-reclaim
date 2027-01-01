@@ -4,6 +4,8 @@ import unittest
 import tempfile
 import os
 import json
+import io
+import contextlib
 from pathlib import Path
 from unittest.mock import patch
 
@@ -11,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from privacy_reclaim.cli import main
 from privacy_reclaim.profile import Profile, save_profile
+from privacy_reclaim.state import StateDB
 from privacy_reclaim.mailer import SendResult
 
 
@@ -131,7 +134,7 @@ class TestCLI(unittest.TestCase):
                         mock_smtp.assert_not_called()
 
     def test_multi_country_selection(self):
-        """--se --dk --us plans all three."""
+        """--se --dk --us plans services from all three countries."""
         with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=True):
             with patch('privacy_reclaim.cli.print') as mock_print:
                 return_code = main(
@@ -140,6 +143,10 @@ class TestCLI(unittest.TestCase):
                 )
 
                 self.assertEqual(return_code, 0)
+                output = "\n".join(str(c) for c in mock_print.call_args_list)
+                self.assertIn("se-testbroker", output)
+                self.assertIn("dk-testbroker-a", output)
+                self.assertIn("us-testbroker", output)
 
     def test_all_includes_eu_message(self):
         """--all includes EU message."""
@@ -169,7 +176,7 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(return_code, 2)
 
     def test_language_override(self):
-        """--dk --language en → English body in preview."""
+        """--dk --language en → English subject and body in preview."""
         with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=True):
             with patch('privacy_reclaim.cli.print') as mock_print:
                 return_code = main(
@@ -178,30 +185,140 @@ class TestCLI(unittest.TestCase):
                 )
 
                 self.assertEqual(return_code, 0)
+                output = "\n".join(str(c) for c in mock_print.call_args_list)
+                self.assertIn(
+                    "Request for removal of personal information", output
+                )
+                self.assertIn(
+                    "I request deletion of my personal information under "
+                    "Article 17 of the GDPR.",
+                    output,
+                )
 
     def test_list_and_status(self):
-        """Seed DB; assert table content, no PII."""
+        """Seed DB; assert --list columns/content and --status content, no PII."""
+        state_dir = Path(self.tmpdir)
+        profile = Profile(
+            name="Anna Exempelsson",
+            email="anna.exempelsson@example.com",
+        )
+        db = StateDB(state_dir / "state.db")
+        db.record_request(
+            profile.profile_id,
+            "se-testbroker",
+            "SE",
+            "email",
+            "gdpr@se-testbroker.example.org",
+            state="sent",
+        )
+        db.close()
+
         with patch('privacy_reclaim.cli.print') as mock_print:
             return_code = main(
                 ["--list"],
                 registry_dir=self.fixtures_dir
             )
-
             self.assertEqual(return_code, 0)
+            list_output = "\n".join(
+                str(call) for call in mock_print.call_args_list
+            )
 
-            mock_print_calls = mock_print.call_args_list
-            all_output = "\n".join(str(call) for call in mock_print_calls)
-            self.assertNotIn("anna.exempelsson@example.com", all_output)
-            self.assertNotIn("Anna Exempelsson", all_output)
+        # Columns per brief 9: id/name/country/methods/last_verified/status.
+        for column in ("id", "name", "country", "methods", "last_verified", "status"):
+            self.assertIn(column, list_output)
+        self.assertTrue(
+            any(
+                "se-testbroker" in str(call)
+                and "Testbroker Sweden" in str(call)
+                and "email,self_service" in str(call)
+                and "2027-01-01" in str(call)
+                and "active" in str(call)
+                for call in mock_print.call_args_list
+            ),
+            "se-testbroker row should show id/name/methods/last_verified/status",
+        )
+        self.assertIn("UNVERIFIED", list_output)
+        self.assertNotIn("anna.exempelsson@example.com", list_output)
+        self.assertNotIn("Anna Exempelsson", list_output)
 
-    def test_confirm_complete_manual_resolve(self):
-        """State transitions via CLI; resolve only from uncertain."""
-        for cmd in ["--confirm", "--complete-manual", "--resolve"]:
+        with patch('privacy_reclaim.cli.print') as mock_print:
             return_code = main(
-                [cmd, "test-service"],
+                ["--status"],
                 registry_dir=self.fixtures_dir
             )
-            self.assertEqual(return_code, 1)
+            self.assertEqual(return_code, 0)
+            status_output = "\n".join(
+                str(call) for call in mock_print.call_args_list
+            )
+
+        self.assertIn("se-testbroker", status_output)
+        self.assertIn("sent", status_output)
+        self.assertNotIn("anna.exempelsson@example.com", status_output)
+        self.assertNotIn("Anna Exempelsson", status_output)
+
+    def test_confirm_complete_manual_resolve(self):
+        """State transitions via CLI; resolve only from uncertain; empty → exit 1."""
+        state_dir = Path(self.tmpdir)
+        profile = Profile(
+            name="Anna Exempelsson",
+            email="anna.exempelsson@example.com",
+        )
+        pid = profile.profile_id
+        db = StateDB(state_dir / "state.db")
+        db.record_request(
+            pid, "dk-testbroker-a", "DK", "email",
+            "privacy@dk-shared.example.org", state="sent",
+        )
+        db.record_request(
+            pid, "dk-testbroker-c", "DK", "email",
+            "privacy-unverified@dk-testbroker-c.example.org",
+            state="manual_required",
+        )
+        db.record_request(
+            pid, "se-testbroker", "SE", "email",
+            "gdpr@se-testbroker.example.org", state="delivery_uncertain",
+        )
+        db.close()
+
+        self.assertEqual(
+            main(["--complete-manual", "dk-testbroker-c"], registry_dir=self.fixtures_dir),
+            0,
+        )
+        self.assertEqual(
+            main(["--confirm", "dk-testbroker-a"], registry_dir=self.fixtures_dir),
+            0,
+        )
+        self.assertEqual(
+            main(["--resolve", "se-testbroker", "sent"], registry_dir=self.fixtures_dir),
+            0,
+        )
+
+        db = StateDB(state_dir / "state.db")
+        states = {row["service_id"]: row["state"] for row in db.history(pid)}
+        db.close()
+        self.assertEqual(states["dk-testbroker-c"], "manual_done")
+        self.assertEqual(states["dk-testbroker-a"], "removal_confirmed")
+        self.assertEqual(states["se-testbroker"], "sent")
+
+        # --resolve only applies to delivery_uncertain rows.
+        self.assertEqual(
+            main(["--resolve", "dk-testbroker-a", "failed"],
+                 registry_dir=self.fixtures_dir),
+            1,
+        )
+        # 0-eligible-row commands exit 1.
+        self.assertEqual(
+            main(["--confirm", "us-testbroker"], registry_dir=self.fixtures_dir),
+            1,
+        )
+        self.assertEqual(
+            main(["--complete-manual", "us-testbroker"], registry_dir=self.fixtures_dir),
+            1,
+        )
+        self.assertEqual(
+            main(["--resolve", "us-testbroker", "sent"], registry_dir=self.fixtures_dir),
+            1,
+        )
 
     def test_de_flag_rejected(self):
         """--de should be rejected (not a valid flag)."""
@@ -218,6 +335,68 @@ class TestCLI(unittest.TestCase):
             registry_dir=self.fixtures_dir
         )
         self.assertEqual(return_code, 2)
+
+    def test_limit_rejects_nine_for_list(self):
+        """--limit 9 must exit 2 even for --list (validation for all modes)."""
+        self.assertEqual(
+            main(["--limit", "9", "--list"], registry_dir=self.fixtures_dir),
+            2,
+        )
+        self.assertEqual(
+            main(["--limit", "0", "--list"], registry_dir=self.fixtures_dir),
+            2,
+        )
+
+    def test_send_authorization_requires_exact_send(self):
+        """input ' SEND ' (spaces) must abort and send nothing."""
+        with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=True):
+            with patch('privacy_reclaim.cli.input', return_value=" SEND "):
+                with patch('privacy_reclaim.cli.smtplib.SMTP') as mock_smtp:
+                    with patch('privacy_reclaim.cli.smtplib.SMTP_SSL') as mock_smtp_ssl:
+                        with patch('privacy_reclaim.cli.getpass.getpass', return_value="pass"):
+                            return_code = main(
+                                ["--se", "--send"],
+                                registry_dir=self.fixtures_dir
+                            )
+                            self.assertEqual(return_code, 0)
+                            mock_smtp.assert_not_called()
+                            mock_smtp_ssl.assert_not_called()
+
+        import sqlite3
+        conn = sqlite3.connect(str(Path(self.tmpdir) / "state.db"))
+        count = conn.execute("SELECT COUNT(*) FROM requests").fetchone()[0]
+        conn.close()
+        self.assertEqual(count, 0)
+
+    def test_corrupt_registry_exits_1_without_traceback(self):
+        """Corrupt registry → clean exit 1 with stderr message, no traceback."""
+        bad_dir = Path(self.tmpdir) / "badreg"
+        bad_dir.mkdir()
+        (bad_dir / "se.json").write_text("{not valid json", encoding="utf-8")
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            return_code = main(["--se"], registry_dir=bad_dir)
+        self.assertEqual(return_code, 1)
+        self.assertIn("error", err.getvalue().lower())
+        self.assertNotIn("Traceback", err.getvalue())
+
+    def test_invalid_port_exits_1_cleanly(self):
+        """Non-numeric SMTP port → clean exit 1 without traceback."""
+        (Path(self.tmpdir) / "settings.json").write_text(
+            json.dumps({"host": "smtp.example.org", "port": "not-a-number", "username": "user"}),
+            encoding="utf-8",
+        )
+        with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=True):
+            with patch('privacy_reclaim.cli.input', return_value="SEND"):
+                with patch('privacy_reclaim.cli.getpass.getpass', return_value="pass"):
+                    with patch('privacy_reclaim.cli.smtplib.SMTP') as mock_smtp:
+                        with contextlib.redirect_stderr(io.StringIO()) as err:
+                            return_code = main(
+                                ["--se", "--send"],
+                                registry_dir=self.fixtures_dir
+                            )
+                        self.assertEqual(return_code, 1)
+                        mock_smtp.assert_not_called()
+        self.assertNotIn("Traceback", err.getvalue())
 
     def test_second_run_skips_sent(self):
         """Full mocked send run, then second --se --send with SEND → duplicate skip, SMTP not called again."""

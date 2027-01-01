@@ -116,6 +116,11 @@ def main(argv: list[str] | None = None, registry_dir: Path | None = None) -> int
     except SystemExit as exc:
         code = exc.code
         return code if isinstance(code, int) else 2
+
+    # --limit is validated for ALL modes (including --list/--status).
+    if args.limit < 1 or args.limit > 5:
+        _eprint("error: --limit must be between 1 and 5")
+        return 2
     
     # Determine state directory
     state_dir = paths.ensure_state_dir()
@@ -209,32 +214,38 @@ def main(argv: list[str] | None = None, registry_dir: Path | None = None) -> int
                 _eprint("error: no country selected (use --se, --dk, --us, --eu or --all)")
                 parser.print_usage(sys.stderr)
                 return 2
-        
-            # Validate limit
-            if args.limit < 1 or args.limit > 5:
-                _eprint("error: --limit must be between 1 and 5")
-                return 2
     
         # --- List command ---
         if args.list:
             registry_dir = registry_dir or paths.registry_dir()
+            print(f"{'id':20} {'name':30} {'country':7} {'methods':22} "
+                  f"{'last_verified':13} {'status'}")
             for country in SUPPORTED_COUNTRIES:
                 try:
                     services = load_registry(country, registry_dir)
+                    if not services and country == "EU":
+                        print("EU: planned, no verified services yet")
+                        continue
                     for svc in services:
-                        verified = any(p.verified for p in svc.pathways if p.type == "email")
-                        unverified = any(not p.verified for p in svc.pathways if p.type == "email")
-                        markers = []
+                        methods = ",".join(
+                            dict.fromkeys(p.type for p in svc.pathways)
+                        )
+                        unverified = any(
+                            (not p.verified)
+                            for p in svc.pathways
+                            if p.type == "email"
+                        )
+                        status_display = svc.status
                         if unverified:
-                            markers.append("UNVERIFIED")
+                            status_display = f"{status_display} UNVERIFIED"
                         if svc.status != "active":
-                            markers.append("INACTIVE")
-                        marker_str = " " + " ".join(markers) if markers else ""
-                        print(f"{svc.id:20} {svc.display_name:30} {svc.country:2} "
-                              f"{svc.last_verified}{marker_str}")
+                            status_display = f"{status_display} INACTIVE"
+                        print(f"{svc.id:20} {svc.display_name:30} "
+                              f"{svc.country:7} {methods:22} "
+                              f"{svc.last_verified:13} {status_display}")
                 except RegistryError as e:
                     if country == "EU":
-                        print(f"EU: planned, no verified services yet")
+                        print("EU: planned, no verified services yet")
                     else:
                         _eprint(f"warning: could not load {country}: {e}")
             return 0
@@ -257,7 +268,11 @@ def main(argv: list[str] | None = None, registry_dir: Path | None = None) -> int
     
         # --- Load services for selected countries ---
         registry_dir = registry_dir or paths.registry_dir()
-        services = resolve_services(selected_countries, registry_dir)
+        try:
+            services = resolve_services(selected_countries, registry_dir)
+        except RegistryError as exc:
+            _eprint(f"error: could not load registry: {exc}")
+            return 1
     
         # Special handling for EU
         if "EU" in selected_countries:
@@ -296,9 +311,9 @@ def main(argv: list[str] | None = None, registry_dir: Path | None = None) -> int
         preview_text = preview(planned, profile, args.language)
         print(preview_text)
     
-        # Authorization
+        # Authorization (must equal EXACTLY "SEND"; no stripping)
         try:
-            typed = input("Type SEND to authorize: ").strip()
+            typed = input("Type SEND to authorize: ")
         except (EOFError, KeyboardInterrupt):
             _eprint("\nSend cancelled")
             return 0
@@ -320,7 +335,11 @@ def main(argv: list[str] | None = None, registry_dir: Path | None = None) -> int
         # Get SMTP settings
         settings = _load_settings(state_dir)
         host = settings.get("host") or input("SMTP host: ").strip()
-        port = int(settings.get("port") or input("SMTP port (587): ") or "587")
+        try:
+            port = int(settings.get("port") or input("SMTP port (587): ") or "587")
+        except (TypeError, ValueError):
+            _eprint("error: invalid SMTP port")
+            return 1
         username = settings.get("username") or input("SMTP username: ").strip()
         password = getpass.getpass("SMTP password: ")
     

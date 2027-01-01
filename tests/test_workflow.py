@@ -1,5 +1,6 @@
 """Tests for request planning, preview and sequential execution."""
 import sys
+import json
 import unittest
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -16,6 +17,49 @@ from privacy_reclaim.mailer import SmtpConfig, SendResult
 from privacy_reclaim.templates import render_request, choose_language
 from privacy_reclaim.manual import render_guide
 import privacy_reclaim.workflow as workflow_module
+
+
+def _write_registry(dirpath: Path, country: str, ids: list[str]) -> None:
+    """Write a valid one-verified-email-pathway-per-service registry file."""
+    services = []
+    for sid in ids:
+        services.append({
+            "id": sid,
+            "canonical_id": sid,
+            "display_name": f"Service {sid}",
+            "country": country,
+            "website": f"https://{sid}.example.org",
+            "privacy_policy_url": f"https://{sid}.example.org/privacy",
+            "company_name": f"Company {sid}",
+            "company_group": "Example Group",
+            "aliases": [],
+            "pathways": [
+                {
+                    "id": "email",
+                    "type": "email",
+                    "endpoint": f"privacy@{sid}.example.org",
+                    "verified": True,
+                    "identity_required": [],
+                    "steps": [],
+                    "notes": "",
+                    "source_url": f"https://{sid}.example.org/privacy",
+                    "verified_date": "2027-01-01",
+                }
+            ],
+            "rights": ["gdpr-art-17"],
+            "jurisdiction": country,
+            "default_language": "da" if country == "DK" else "en",
+            "limitations": ["Fictitious."],
+            "sources": [
+                {"url": f"https://{sid}.example.org/privacy", "date": "2027-01-01"}
+            ],
+            "last_verified": "2027-01-01",
+            "status": "active",
+        })
+    data = {"country": country, "services": services}
+    (Path(dirpath) / f"{country.lower()}.json").write_text(
+        json.dumps(data), encoding="utf-8"
+    )
 
 
 class TestWorkflowPlanning(unittest.TestCase):
@@ -139,19 +183,41 @@ class TestWorkflowPlanning(unittest.TestCase):
         self.assertEqual(plan.skip_reason, "daily_limit")
         
     def test_plan_run_limit_and_limit_cap(self):
-        """limit=2 → max 2 email plans; limit=9 clamped to 5 by CLI, but test limit param directly."""
-        # Create multiple services (use SE services)
-        planned = workflow_module.plan_requests(self.services_se, self.profile, self.db, limit=2)
-        
-        # Count email plans (excluding duplicates/skips)
+        """limit=2 → exactly 2 email plans + run_limit skips; limit=9 clamps to 5."""
+        reg_dir = Path(self.tmpdir) / "reg_run"
+        reg_dir.mkdir()
+        ids = [f"dk-email-{i}" for i in range(1, 7)]
+        _write_registry(reg_dir, "DK", ids)
+        services = load_registry("DK", reg_dir)
+        self.assertEqual(len(services), 6)
+
+        planned = workflow_module.plan_requests(services, self.profile, self.db, limit=2)
         email_plans = [p for p in planned if p.kind == "email" and p.skip_reason is None]
-        self.assertLessEqual(len(email_plans), 2)
-        
-        # Test with limit > MAX_PER_RUN - should still respect limit param
-        planned2 = workflow_module.plan_requests(self.services_se, self.profile, self.db, limit=9)
+        run_skips = [p for p in planned if p.skip_reason == "run_limit"]
+        self.assertEqual(len(email_plans), 2)
+        self.assertEqual(len(run_skips), 4)
+
+        # limit=9 must clamp to MAX_PER_RUN (5): 5 plan, 1 cannot.
+        planned2 = workflow_module.plan_requests(services, self.profile, self.db, limit=9)
         email_plans2 = [p for p in planned2 if p.kind == "email" and p.skip_reason is None]
-        self.assertLessEqual(len(email_plans2), 9)
-        # But realistically should be limited by number of available services
+        self.assertEqual(len(email_plans2), workflow_module.MAX_PER_RUN)
+        self.assertEqual(len(email_plans2), 5)
+
+    def test_plan_daily_limit_cumulative_within_run(self):
+        """3 sends today + 4 distinct email services → only 2 planned (5/day cap)."""
+        reg_dir = Path(self.tmpdir) / "reg_daily"
+        reg_dir.mkdir()
+        ids = [f"dk-email-{i}" for i in range(1, 5)]
+        _write_registry(reg_dir, "DK", ids)
+        services = load_registry("DK", reg_dir)
+        for _ in range(3):
+            self.db.record_send()
+
+        planned = workflow_module.plan_requests(services, self.profile, self.db, limit=5)
+        email_plans = [p for p in planned if p.kind == "email" and p.skip_reason is None]
+        daily_skips = [p for p in planned if p.skip_reason == "daily_limit"]
+        self.assertEqual(len(email_plans), 2)
+        self.assertEqual(len(daily_skips), 2)
         
     def test_execute_state_transitions_sent(self):
         """Row ends `sent`, send_log +1."""
@@ -325,11 +391,17 @@ class TestWorkflowPlanning(unittest.TestCase):
         planned = workflow_module.plan_requests([dk_service], self.profile, self.db, limit=5)
         
         preview = workflow_module.preview(planned, self.profile, "auto")
-        
-        # Should contain recipient email
+
+        # Recipient address
         self.assertIn("privacy@dk-shared.example.org", preview)
-        # Should contain body text (some recognizable part)
+        # Subject and actual rendered body text (Danish for DK default)
         self.assertIn("Subject:", preview)
+        self.assertIn("Anmodning om sletning af personoplysninger", preview)
+        self.assertIn(
+            "Jeg anmoder om sletning af mine personoplysninger i henhold til "
+            "Artikel 17 i GDPR.",
+            preview,
+        )
         
     def test_record_manual_creates_manual_required(self):
         """Manual plans create manual_required rows."""
