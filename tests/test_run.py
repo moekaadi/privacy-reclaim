@@ -177,7 +177,9 @@ class TestRun(unittest.TestCase):
         repo_root = Path(self.tmpdir) / "fake_repo"
         repo_root.mkdir()
         saved_path = list(sys.path)
+        saved_argv = list(sys.argv)
         try:
+            sys.argv = ["privacy_reclaim.py"]
             with patch.object(run_module, "fetch_and_extract",
                               return_value=repo_root) as mock_fetch:
                 with patch.object(cli_module, "main", return_value=0) as mock_cli:
@@ -188,6 +190,24 @@ class TestRun(unittest.TestCase):
             self.assertEqual(sys.path[0], str(repo_root))
         finally:
             sys.path[:] = saved_path
+            sys.argv[:] = saved_argv
+
+    def test_main_forwards_args_when_run_as_script(self):
+        repo_root = Path(self.tmpdir) / "fake_repo"
+        repo_root.mkdir()
+        saved_path = list(sys.path)
+        saved_argv = list(sys.argv)
+        try:
+            sys.argv = ["run.py", "--demo"]
+            with patch.object(run_module, "fetch_and_extract",
+                              return_value=repo_root):
+                with patch.object(cli_module, "main", return_value=0) as mock_cli:
+                    rc = run_module.main()
+            self.assertEqual(rc, 0)
+            mock_cli.assert_called_once_with(["--demo"])
+        finally:
+            sys.path[:] = saved_path
+            sys.argv[:] = saved_argv
 
     def test_main_forwards_args_when_piped(self):
         repo_root = Path(self.tmpdir) / "fake_repo"

@@ -115,3 +115,14 @@ def setup_logging(
     logger.addHandler(file_handler)
     logger.addHandler(stderr_handler)
     return logger
+
+
+def close_logging() -> None:
+    """Close and remove handlers from the ``privacy_reclaim`` logger."""
+    logger = logging.getLogger(LOGGER_NAME)
+    for handler in list(logger.handlers):
+        logger.removeHandler(handler)
+        try:
+            handler.close()
+        except Exception:  # pragma: no cover - best effort cleanup
+            pass

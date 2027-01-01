@@ -532,6 +532,9 @@ class TestCLI(unittest.TestCase):
             captured["sim_output"],
         )
         self.assertEqual(set(Path(self.tmpdir).iterdir()), before)
+        import logging
+        from privacy_reclaim.safelog import LOGGER_NAME
+        self.assertEqual(logging.getLogger(LOGGER_NAME).handlers, [])
 
     def test_demo_non_tty_exits_2(self):
         with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=False):

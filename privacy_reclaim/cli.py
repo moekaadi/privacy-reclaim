@@ -15,7 +15,7 @@ from typing import NoReturn
 from . import paths
 from .registry import load_registry, resolve_services, RegistryError, SUPPORTED_COUNTRIES
 from .profile import Profile, load_profile, save_profile, prompt_profile, ProfileError
-from .safelog import setup_logging
+from .safelog import close_logging, setup_logging
 from .state import StateDB
 from .tui import run_tui
 from .workflow import plan_requests, preview, execute_email, record_manual
@@ -71,7 +71,10 @@ def _run_demo(registry_dir: Path | None = None) -> int:
         try:
             return run_tui(services, profile, db, state_dir, open_fn=demo_open)
         finally:
-            db.close()
+            try:
+                close_logging()
+            finally:
+                db.close()
 
 
 def main(argv: list[str] | None = None, registry_dir: Path | None = None) -> int:

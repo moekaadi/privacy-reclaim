@@ -47,7 +47,7 @@ Paste one command into your terminal and the interactive TUI opens
 Linux / macOS:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py | python3 -
+TMP=$(mktemp); curl -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py -o "$TMP" && python3 "$TMP"
 ```
 
 Windows (PowerShell):
@@ -73,7 +73,7 @@ through the same link (add `--init`):
 Linux / macOS:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py | python3 - --init
+TMP=$(mktemp); curl -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py -o "$TMP" && python3 "$TMP" --init
 ```
 
 Windows (PowerShell):
@@ -88,8 +88,8 @@ Windows (cmd):
 curl.exe -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py -o run.py && python run.py --init
 ```
 
-Trust note: this executes the
-repository's code fetched over HTTPS; `run.py` is short and auditable first.
+Trust note: these commands save a small script (`run.py`) and run it; it
+executes the repository's code fetched over HTTPS, so inspect `run.py` first.
 
 ### Or clone and run from the repository root
 
@@ -346,21 +346,19 @@ state directory, network, email, browser or mail app is used.
 Linux/macOS one-liner:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py | python3 - --demo
+TMP=$(mktemp); curl -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py -o "$TMP" && python3 "$TMP" --demo
 ```
 
 Windows PowerShell:
 
 ```powershell
-curl.exe -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py -o run.py
-python run.py --demo
+curl.exe -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py -o run.py; python run.py --demo
 ```
 
 Windows cmd:
 
 ```bat
-curl -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py -o run.py
-python run.py --demo
+curl.exe -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py -o run.py && python run.py --demo
 ```
 
 From a cloned repository:

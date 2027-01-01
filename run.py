@@ -99,8 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     one-line bootstrap can run ``--init`` and every other flag too.
     """
     if argv is None:
-        piped = bool(sys.argv) and sys.argv[0] in ("-", "-c")
-        argv = list(sys.argv[1:]) if piped else []
+        argv = list(sys.argv[1:])
     try:
         print("Downloading privacy-reclaim...")
         repo_root = fetch_and_extract()

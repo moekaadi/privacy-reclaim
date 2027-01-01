@@ -27,10 +27,6 @@ _TITLE_STYLE = "\x1b[1;36m"
 _ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
 
-def _visible_width(line: str) -> int:
-    return len(_ANSI_RE.sub("", line))
-
-
 def _fit(line: str, width: int) -> str:
     """Truncate/pad a line to exactly ``width`` visible characters."""
     if width <= 0:
