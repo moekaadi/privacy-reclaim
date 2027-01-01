@@ -41,6 +41,22 @@ needed. Supported operating systems: Linux, Windows and macOS.
 
 ## Quick start
 
+Run with no arguments in a terminal to open the interactive Swedish menu:
+
+```sh
+python privacy_reclaim.py
+```
+
+Or bootstrap without cloning (requires the `main` branch to be pushed):
+
+```sh
+Linux/macOS: curl -fsSL https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py | python3 -
+Windows:     python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/moekaadi/privacy-reclaim/main/run.py').read())"
+```
+
+Trust note: piping runs the repository's code fetched over HTTPS; `run.py` is
+short and auditable before you run it.
+
 1. Create your local profile (interactive; it asks for your name and email and
    optional city/postal code/country/birth year):
 
