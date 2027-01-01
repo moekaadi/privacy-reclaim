@@ -15,7 +15,7 @@ from .manual import render_guide
 from .profile import Profile, ProfileError, save_profile
 from .registry import Service
 from .state import StateDB
-from .templates import choose_language, render_request
+from .templates import render_request
 from .tui_keys import read_key as default_read_key
 from .tui_render import (
     PROFILE_FIELD_LABELS,
@@ -167,12 +167,44 @@ def open_mailto(url: str) -> None:
         _webbrowser_open(url)
 
 
+def ask_language(
+    input_fn: Callable[[str], str],
+    write: Callable[[str], object] | None = None,
+) -> str | None:
+    """Ask once for Swedish/English; return 'sv'/'en' or None on cancel."""
+    prompt = "1) Svenska  2) English [Svenska]: "
+    while True:
+        try:
+            if write is not None:
+                write(prompt)
+                typed = input_fn("")
+            else:
+                typed = input_fn(prompt)
+        except (EOFError, KeyboardInterrupt):
+            return None
+        if typed is None:
+            typed = ""
+        value = str(typed).strip().lower()
+        if value in ("", "1", "sv", "s", "svenska"):
+            return "sv"
+        if value in ("2", "en", "e", "english"):
+            return "en"
+        if value == "q":
+            return None
+        hint = "Choose 1 (Svenska) or 2 (English), or q to cancel.\n"
+        if write is not None:
+            write(hint)
+        else:
+            print(hint, end="")
+
+
 def _open_mailto_selected(
     checked_services: list[Service],
     p: Profile,
     db: StateDB,
     write: Callable[[str], object],
     input_fn: Callable[[str], str],
+    lang: str = "sv",
     open_fn: Callable[[str], object] = open_mailto,
 ) -> str:
     """Preview checked services, require exact OPEN, then open mailto links."""
@@ -193,7 +225,7 @@ def _open_mailto_selected(
             return f"No email requests to open: {skip_summary}"
         return "No email requests to open"
 
-    write(preview(planned, p, "auto"))
+    write(preview(planned, p, lang))
     if skip_summary:
         write(f"Skipped: {skip_summary}\n")
 
@@ -209,7 +241,6 @@ def _open_mailto_selected(
 
     opened = 0
     for plan in email_plans:
-        lang = choose_language(plan.service, "auto")
         subject, body = render_request(
             plan.service, plan.pathway, p, lang
         )
@@ -267,6 +298,7 @@ def run_tui(
     guide = None
     message = ""
     profile = p
+    lang: str | None = None
 
     try:
         write(ENTER_ALT_SCREEN)
@@ -285,10 +317,15 @@ def run_tui(
                 selections["Email"] = 0
             selections["Profile"] %= len(PROFILE_FIELD_LABELS)
 
+            header = "privacy-reclaim"
+            if lang is not None:
+                lang_label = "Svenska" if lang == "sv" else "English"
+                header += f" · Language: {lang_label}"
+
             lines = [tab_bar(active), ""]
             if guide is not None:
                 guide_service, guide_pathway = guide
-                guide_lang = choose_language(guide_service, "auto")
+                guide_lang = lang or "sv"
                 guide_text = render_guide(guide_service, guide_pathway, guide_lang)
                 lines.extend(
                     guide_lines(guide_service, guide_pathway, guide_text, profile)
@@ -329,7 +366,7 @@ def run_tui(
                     lines.extend(["", message])
 
             width, height = size_fn()
-            frame = frame_screen(lines, footer, width, height)
+            frame = frame_screen(lines, footer, width, height, header=header)
             write(CLEAR_SCREEN + "\n".join(frame) + "\n")
 
             key = read_key()
@@ -388,15 +425,24 @@ def run_tui(
                 checked_services = [
                     svc for svc in emails if svc.id in checked_emails
                 ]
+                if not checked_services:
+                    message = "No services selected (Space toggles)"
+                    continue
                 write(LEAVE_ALT_SCREEN)
-                message = _open_mailto_selected(
-                    checked_services,
-                    profile,
-                    db,
-                    write,
-                    input_fn,
-                    open_fn=open_fn,
-                )
+                if lang is None:
+                    lang = ask_language(input_fn, write=write)
+                if lang is None:
+                    message = "Language selection cancelled; nothing was marked"
+                else:
+                    message = _open_mailto_selected(
+                        checked_services,
+                        profile,
+                        db,
+                        write,
+                        input_fn,
+                        lang=lang,
+                        open_fn=open_fn,
+                    )
                 write(ENTER_ALT_SCREEN)
                 continue
 
@@ -407,8 +453,15 @@ def run_tui(
                     if pw is None:
                         message = f"{svc.id}: no manual pathway"
                     else:
-                        guide = (svc, pw)
-                        message = ""
+                        if lang is None:
+                            write(LEAVE_ALT_SCREEN)
+                            lang = ask_language(input_fn, write=write)
+                            write(ENTER_ALT_SCREEN)
+                        if lang is None:
+                            message = "Language selection cancelled; no guide opened"
+                        else:
+                            guide = (svc, pw)
+                            message = ""
                 elif active == "Profile":
                     write(LEAVE_ALT_SCREEN)
                     profile, message = _edit_profile_field(

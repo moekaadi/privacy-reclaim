@@ -18,6 +18,7 @@ from privacy_reclaim.registry import Pathway, load_registry
 from privacy_reclaim.state import StateDB
 from privacy_reclaim.tui import (
     _open_mailto_selected,
+    ask_language,
     has_verified_email,
     manual_pathway,
     mark_done,
@@ -91,6 +92,30 @@ class TestTUIHelpers(unittest.TestCase):
         self.assertEqual(manual_pathway(svc).endpoint, "https://se-both.example.org/self")
         email_only = make_service("se-e", "E", "email")
         self.assertIsNone(manual_pathway(email_only))
+
+
+class TestAskLanguage(unittest.TestCase):
+    def test_accepted_choices_and_defaults(self):
+        for typed in ("1", "sv", "s", "Svenska", ""):
+            self.assertEqual(ask_language(scripted_input([typed])), "sv")
+        for typed in ("2", "en", "e", "English"):
+            self.assertEqual(ask_language(scripted_input([typed])), "en")
+
+    def test_invalid_loops_with_hint_then_accepts(self):
+        writes = []
+        result = ask_language(
+            scripted_input(["es", "2"]), write=writes.append
+        )
+        self.assertEqual(result, "en")
+        self.assertIn("Choose 1", "".join(writes))
+        self.assertEqual("".join(writes).count("1) Svenska"), 2)
+
+    def test_q_eof_and_interrupt_cancel(self):
+        self.assertIsNone(ask_language(scripted_input(["q"])))
+        self.assertIsNone(ask_language(scripted_input([])))
+        def boom(_prompt=""):
+            raise KeyboardInterrupt
+        self.assertIsNone(ask_language(boom))
 
 
 class TestTUI(unittest.TestCase):
@@ -181,6 +206,7 @@ class TestTUI(unittest.TestCase):
     def test_enter_opens_guide_open_url_mark_done_and_back(self):
         rc, output = self._run(
             ["RIGHT", "ENTER", "ENTER", "m", "ESC", "q"],
+            input_fn=scripted_input([""]),
             size_fn=lambda: (80, 40),
         )
         self.assertEqual(rc, 0)
@@ -190,6 +216,47 @@ class TestTUI(unittest.TestCase):
         self.assertEqual(self._latest_state("se-hitta"), "manual_done")
         self.assertIn("Opened", output)
         self.assertIn("Identity:", output)
+
+    def test_language_prompt_once_and_header_indicator(self):
+        rc, output = self._run(
+            ["RIGHT", "ENTER", "ESC", "ENTER", "ESC", "q"],
+            input_fn=scripted_input([""]),
+            size_fn=lambda: (80, 40),
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(output.count("1) Svenska  2) English"), 1)
+        self.assertIn("Language: Svenska", output)
+        self.assertIn("Guide för manuell borttagning", output)
+
+    def test_language_choice_2_renders_english_guide(self):
+        rc, output = self._run(
+            ["RIGHT", "ENTER", "q"],
+            input_fn=scripted_input(["2"]),
+            size_fn=lambda: (80, 40),
+        )
+        self.assertEqual(rc, 0)
+        self.assertIn("Language: English", output)
+        self.assertIn("Guided manual removal", output)
+        self.assertNotIn("Guide för manuell borttagning", output)
+
+    def test_language_cancel_aborts_guide_and_email(self):
+        rc, output = self._run(
+            ["RIGHT", "ENTER", "q"],
+            input_fn=scripted_input(["q"]),
+            size_fn=lambda: (80, 40),
+        )
+        self.assertEqual(rc, 0)
+        self.assertNotIn("Identity:", output)
+        self.assertIn("cancelled", output.lower())
+        rc, output = self._run(
+            self._email_tab_keys("SPACE", "s"),
+            input_fn=scripted_input(["q"]),
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.opened, [])
+        self.assertEqual(self.db.history(self.profile.profile_id), [])
+        self.assertEqual(self._send_log_count(), 0)
+        self.assertIn("cancelled", output.lower())
 
     def test_mark_done_transitions(self):
         svc = make_service("se-sent", "Sent", "email")
@@ -346,7 +413,7 @@ class TestTUI(unittest.TestCase):
     def test_cancel_text_does_not_open_or_write_rows(self):
         rc, output = self._run(
             self._email_tab_keys("SPACE", "s"),
-            input_fn=scripted_input(["open"]),
+            input_fn=scripted_input(["", "open"]),
         )
         self.assertEqual(rc, 0)
         self.assertEqual(self.opened, [])
@@ -359,7 +426,7 @@ class TestTUI(unittest.TestCase):
         # Select the second email service (Merinfo) to prove only checked opens.
         rc, output = self._run(
             self._email_tab_keys("DOWN", "SPACE", "s"),
-            input_fn=scripted_input(["OPEN"]),
+            input_fn=scripted_input(["", "OPEN"]),
         )
         self.assertEqual(rc, 0)
         self.assertEqual(len(self.opened), 1)
@@ -394,7 +461,7 @@ class TestTUI(unittest.TestCase):
     def test_open_marks_all_checked_services(self):
         rc, output = self._run(
             self._email_tab_keys("SPACE", "DOWN", "SPACE", "s"),
-            input_fn=scripted_input(["OPEN"]),
+            input_fn=scripted_input(["", "OPEN"]),
         )
         self.assertEqual(rc, 0)
         self.assertEqual(len(self.opened), 2)
@@ -419,13 +486,13 @@ class TestTUI(unittest.TestCase):
     def test_second_open_attempt_skipped_by_duplicate_check(self):
         rc1, _ = self._run(
             self._email_tab_keys("SPACE", "s"),
-            input_fn=scripted_input(["OPEN"]),
+            input_fn=scripted_input(["", "OPEN"]),
         )
         self.assertEqual(rc1, 0)
         self.assertEqual(len(self.opened), 1)
         rc2, output2 = self._run(
             self._email_tab_keys("SPACE", "s"),
-            input_fn=scripted_input(["OPEN"]),
+            input_fn=scripted_input(["", "OPEN"]),
         )
         self.assertEqual(rc2, 0)
         self.assertEqual(len(self.opened), 1)
@@ -438,7 +505,7 @@ class TestTUI(unittest.TestCase):
             self.db.record_send()
         rc, output = self._run(
             self._email_tab_keys("SPACE", "s"),
-            input_fn=scripted_input(["OPEN"]),
+            input_fn=scripted_input(["", "OPEN"]),
         )
         self.assertEqual(rc, 0)
         self.assertEqual(self.opened, [])
@@ -456,7 +523,7 @@ class TestTUI(unittest.TestCase):
 
         rc, output = self._run(
             self._email_tab_keys("SPACE", "DOWN", "SPACE", "s"),
-            input_fn=scripted_input(["OPEN"]),
+            input_fn=scripted_input(["", "OPEN"]),
             open_fn=failing_open,
         )
         self.assertEqual(rc, 0)
@@ -477,7 +544,7 @@ class TestTUI(unittest.TestCase):
                 ):
                     rc, output = self._run(
                         self._email_tab_keys("SPACE", "s"),
-                        input_fn=scripted_input(["OPEN"]),
+                        input_fn=scripted_input(["", "OPEN"]),
                         open_fn=open_mailto,
                     )
         self.assertEqual(rc, 0)
@@ -493,9 +560,41 @@ class TestTUI(unittest.TestCase):
             self.db,
             writes.append,
             scripted_input([]),
+            lang="sv",
             open_fn=lambda url: None,
         )
         self.assertEqual(result, "No services selected (Space toggles)")
+
+    def test_email_language_en_uses_english_subject_body_and_preview(self):
+        rc, output = self._run(
+            self._email_tab_keys("SPACE", "s"),
+            input_fn=scripted_input(["2", "OPEN"]),
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(len(self.opened), 1)
+        recipient, query = self._parse_mailto(self.opened[0])
+        self.assertEqual(recipient, "gdpr@se-ratsit.example.org")
+        self.assertEqual(
+            query["subject"][0],
+            "Request for removal of personal information – Anna Exempelsson",
+        )
+        self.assertIn("Hello,", query["body"][0])
+        self.assertIn("My name is Anna Exempelsson", query["body"][0])
+        self.assertIn(
+            "Subject: Request for removal of personal information", output
+        )
+        self.assertIn("Language: English", output)
+        self.assertEqual(self._latest_state("se-ratsit"), "sent")
+
+    def test_email_second_action_does_not_reprompt_language(self):
+        rc, output = self._run(
+            self._email_tab_keys("SPACE", "s", "SPACE", "DOWN", "SPACE", "s"),
+            input_fn=scripted_input(["2", "OPEN", "OPEN"]),
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(output.count("1) Svenska  2) English"), 1)
+        self.assertEqual(len(self.opened), 2)
+        self.assertEqual(self._send_log_count(), 2)
 
     def test_exception_restores_terminal(self):
         output = []
