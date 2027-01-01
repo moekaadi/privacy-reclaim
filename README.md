@@ -39,7 +39,7 @@ needed.
 
 ### Run directly from the link (no clone, no cd)
 
-Paste one command into your terminal and the interactive Swedish menu opens
+Paste one command into your terminal and the interactive TUI opens
 (requires the `main` branch to be pushed):
 
 Linux / macOS:
@@ -97,7 +97,11 @@ cd privacy-reclaim
 python privacy_reclaim.py
 ```
 
-Run with no arguments in a terminal to open the interactive Swedish menu.
+Run with no arguments in a terminal to open the interactive TUI with tabs
+Home, Sweden, Email and Profile. Arrow keys or Tab move between tabs and
+rows, Enter opens the manual guide (or edits a profile field), Space toggles
+email selection, `m` marks a manual service done, `s` previews selected
+email requests and requires typing `SEND` exactly, and `q` quits.
 
 1. Create your local profile (interactive; it asks for your name and email and
    optional city/postal code/country/birth year):

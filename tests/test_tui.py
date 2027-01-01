@@ -1,13 +1,16 @@
 """Tests for the full-screen TUI (Home / Sweden / Guide / Profile)."""
 import dataclasses
+import json
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from privacy_reclaim.mailer import SendResult
 from privacy_reclaim.profile import Profile, load_profile, save_profile
 from privacy_reclaim.registry import Pathway, load_registry
 from privacy_reclaim.state import StateDB
@@ -207,7 +210,7 @@ class TestTUI(unittest.TestCase):
 
     def test_profile_edit_saves_new_name(self):
         rc, output = self._run(
-            ["RIGHT", "RIGHT", "ENTER", "q"],
+            ["RIGHT", "RIGHT", "RIGHT", "ENTER", "q"],
             input_fn=scripted_input(["Ny Namn"]),
         )
         self.assertEqual(rc, 0)
@@ -217,7 +220,7 @@ class TestTUI(unittest.TestCase):
 
     def test_profile_invalid_email_shows_error_and_keeps_saved(self):
         rc, output = self._run(
-            ["RIGHT", "RIGHT", "DOWN", "ENTER", "q"],
+            ["RIGHT", "RIGHT", "RIGHT", "DOWN", "ENTER", "q"],
             input_fn=scripted_input(["not-an-email"]),
         )
         self.assertEqual(rc, 0)
@@ -228,7 +231,7 @@ class TestTUI(unittest.TestCase):
 
     def test_profile_invalid_birth_year_shows_error_and_keeps_saved(self):
         rc, output = self._run(
-            ["RIGHT", "RIGHT", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "ENTER", "q"],
+            ["RIGHT", "RIGHT", "RIGHT", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "ENTER", "q"],
             input_fn=scripted_input(["abc"]),
         )
         self.assertEqual(rc, 0)
@@ -257,6 +260,112 @@ class TestTUI(unittest.TestCase):
 
         rc, _ = self._run([], read_key=raise_ki)
         self.assertEqual(rc, 0)
+
+    # --- Email tab (Task 3) ---
+
+    def _write_settings(self):
+        (self.state_dir / "settings.json").write_text(
+            json.dumps(
+                {
+                    "host": "smtp.example.org",
+                    "port": 587,
+                    "username": "user",
+                }
+            ),
+            encoding="utf-8",
+        )
+
+    @staticmethod
+    def _last_frame(output):
+        return output.split("\x1b[2J\x1b[H")[-1]
+
+    def _email_tab_keys(self, *rest):
+        return ["RIGHT", "RIGHT", *rest, "q"]
+
+    def test_email_tab_lists_verified_email_services(self):
+        rc, output = self._run(self._email_tab_keys())
+        self.assertEqual(rc, 0)
+        frame = self._last_frame(output)
+        self.assertIn("Ratsit", frame)
+        self.assertIn("Merinfo", frame)
+        self.assertNotIn("Hitta", frame)
+        self.assertNotIn("Eniro", frame)
+
+    def test_space_toggles_only_never_sends(self):
+        with patch("privacy_reclaim.workflow.send_message") as mock_send:
+            rc, output = self._run(self._email_tab_keys("SPACE"))
+        self.assertEqual(rc, 0)
+        mock_send.assert_not_called()
+        frame = self._last_frame(output)
+        ratsit = next(line for line in frame.splitlines() if "Ratsit" in line)
+        merinfo = next(line for line in frame.splitlines() if "Merinfo" in line)
+        self.assertIn("[x]", ratsit)
+        self.assertIn("[ ]", merinfo)
+        self.assertNotIn("Type SEND", output)
+        self.assertEqual(self.db.history(self.profile.profile_id), [])
+
+    def test_s_with_none_selected_shows_hint(self):
+        rc, output = self._run(self._email_tab_keys("s"))
+        self.assertEqual(rc, 0)
+        self.assertIn("No services selected (Space toggles)", output)
+
+    def test_s_with_spaced_send_sends_nothing(self):
+        self._write_settings()
+        with patch("privacy_reclaim.workflow.send_message") as mock_send:
+            rc, output = self._run(
+                self._email_tab_keys("SPACE", "s"),
+                input_fn=scripted_input(["SEND "]),
+            )
+        self.assertEqual(rc, 0)
+        mock_send.assert_not_called()
+        self.assertIn("To: gdpr@se-ratsit.example.org", output)
+        self.assertEqual(self.db.history(self.profile.profile_id), [])
+
+    def test_exact_send_sends_only_checked_service(self):
+        self._write_settings()
+        with patch(
+            "privacy_reclaim.workflow.send_message",
+            return_value=SendResult("sent", ""),
+        ) as mock_send:
+            rc, output = self._run(
+                self._email_tab_keys("SPACE", "s"),
+                input_fn=scripted_input(["SEND"]),
+            )
+        self.assertEqual(rc, 0)
+        self.assertEqual(mock_send.call_count, 1)
+        sent_message = mock_send.call_args[0][2]
+        self.assertEqual(sent_message["To"], "gdpr@se-ratsit.example.org")
+        rows = self.db.history(self.profile.profile_id)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["service_id"], "se-ratsit")
+        self.assertEqual(rows[0]["state"], "sent")
+        self.assertIn("1 sent, 0 uncertain, 0 failed", output)
+        import sqlite3
+
+        conn = sqlite3.connect(str(self.state_dir / "state.db"))
+        count = conn.execute("SELECT COUNT(*) FROM send_log").fetchone()[0]
+        conn.close()
+        self.assertEqual(count, 1)
+
+    def test_second_s_same_service_handled_by_dedup_with_message(self):
+        self._write_settings()
+        with patch(
+            "privacy_reclaim.workflow.send_message",
+            return_value=SendResult("sent", ""),
+        ) as mock_send:
+            rc1, _ = self._run(
+                self._email_tab_keys("SPACE", "s"),
+                input_fn=scripted_input(["SEND"]),
+            )
+            self.assertEqual(rc1, 0)
+            self.assertEqual(mock_send.call_count, 1)
+            rc2, output2 = self._run(
+                self._email_tab_keys("SPACE", "s"),
+                input_fn=scripted_input([]),
+            )
+        self.assertEqual(rc2, 0)
+        self.assertEqual(mock_send.call_count, 1)
+        self.assertIn("duplicate", output2)
 
     def test_exception_restores_terminal(self):
         output = []
