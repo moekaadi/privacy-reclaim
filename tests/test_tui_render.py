@@ -63,10 +63,10 @@ class TestTabBar(unittest.TestCase):
 
     def test_active_tab_is_colored(self):
         bar = tab_bar("Home")
-        self.assertIn("\x1b[1;36m[Home]\x1b[0m", bar)
-        self.assertIn("\x1b[1;36m[Email]\x1b[0m", tab_bar("Email"))
-        # Inactive tabs are not wrapped in the color sequence.
-        self.assertNotIn("\x1b[1;36mSweden", bar)
+        self.assertIn("\x1b[7m[Home]\x1b[0m", bar)
+        self.assertIn("\x1b[7m[Email]\x1b[0m", tab_bar("Email"))
+        # Inactive tabs are not wrapped in the style sequence.
+        self.assertNotIn("\x1b[7mSweden", bar)
 
 
 class TestHomeLines(unittest.TestCase):

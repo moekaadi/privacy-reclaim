@@ -20,7 +20,7 @@ PROFILE_FIELD_LABELS = (
 )
 
 
-_ACTIVE_TAB_STYLE = "\x1b[1;36m"
+_ACTIVE_TAB_STYLE = "\x1b[7m"
 _RESET_STYLE = "\x1b[0m"
 
 
