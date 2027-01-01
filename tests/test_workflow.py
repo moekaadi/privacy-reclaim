@@ -100,22 +100,19 @@ class TestWorkflowPlanning(unittest.TestCase):
         self.assertEqual(len(duplicate_skips), 1)
         
     def test_plan_unverified_email_becomes_manual(self):
-        """Service with unverified email → manual plan."""
-        dk_service = next(s for s in self.services_dk if s.id == "dk-testbroker-b")
-        # This service has a verified email AND an unverified email
-        # The unverified one should become manual
-        
+        """Service whose only email pathway is unverified → manual primary plan."""
+        dk_service = next(s for s in self.services_dk if s.id == "dk-testbroker-c")
+        # This service's only pathway is a verified:false email.
+
         planned = workflow_module.plan_requests([dk_service], self.profile, self.db, limit=5)
-        
-        # Should have 2 plans: one email (verified), one manual (unverified)
-        email_plans = [p for p in planned if p.kind == "email"]
-        manual_plans = [p for p in planned if p.kind == "manual"]
-        
-        self.assertEqual(len(email_plans), 1)
-        self.assertEqual(len(manual_plans), 1)
-        
-        manual_plan = manual_plans[0]
-        self.assertEqual(manual_plan.skip_reason, None)
+
+        # Primary plan must be manual; never an email plan.
+        self.assertEqual(len(planned), 1)
+        plan = planned[0]
+        self.assertEqual(plan.kind, "manual")
+        self.assertEqual(plan.skip_reason, None)
+        self.assertEqual(plan.service.id, "dk-testbroker-c")
+        self.assertFalse(any(p.kind == "email" for p in planned))
         
     def test_plan_inactive_skipped(self):
         """Service with status != active → skipped."""
@@ -214,14 +211,10 @@ class TestWorkflowPlanning(unittest.TestCase):
         """Last send 10s ago → sleep_fn called with ~50."""
         # Seed a send 10 seconds ago
         fixed_now = datetime(2027, 1, 1, 12, 0, 10, tzinfo=timezone.utc)
-        
-        with patch('privacy_reclaim.state.datetime') as mock_datetime:
-            mock_datetime.now.return_value = fixed_now
-            mock_datetime.side_effect = lambda *args, **kwargs: datetime(*args, **kwargs)
-            
-            db2 = StateDB(self.db_path, now_fn=lambda: fixed_now)
-            db2.record_send()  # This will be recorded as 12:00:10
-            
+        db2 = StateDB(self.db_path, now_fn=lambda: fixed_now)
+        db2.record_send()  # recorded at 12:00:10 UTC
+        db2.close()
+
         # Now set current time to 12:00:20 (10 seconds later)
         later_time = datetime(2027, 1, 1, 12, 0, 20, tzinfo=timezone.utc)
         db3 = StateDB(self.db_path, now_fn=lambda: later_time)
@@ -247,6 +240,7 @@ class TestWorkflowPlanning(unittest.TestCase):
                 mock_sleep.assert_called_once()
                 sleep_arg = mock_sleep.call_args[0][0]
                 self.assertAlmostEqual(sleep_arg, 50.0, delta=1.0)
+        db3.close()
                 
     def test_execute_circuit_breaker_after_3_failures(self):
         """Stop after 3 consecutive failures."""
@@ -263,10 +257,18 @@ class TestWorkflowPlanning(unittest.TestCase):
                     service = Mock(spec=Service)
                     service.id = f"test-service-{i}"
                     service.country = "DK"
+                    service.default_language = "da"
+                    service.display_name = f"Test Service {i}"
+                    service.company_name = "Test ApS"
+                    service.privacy_policy_url = "https://test-service.example.org/privacy"
+                    service.rights = ["gdpr-art-17"]
+                    service.limitations = []
                     pathway = Mock(spec=Pathway)
+                    pathway.id = "email"
                     pathway.type = "email"
                     pathway.endpoint = f"test{i}@example.org"
                     pathway.verified = True
+                    pathway.notes = ""
                     service.pathways = [pathway]
                     services.append(service)
                 
@@ -331,7 +333,7 @@ class TestWorkflowPlanning(unittest.TestCase):
         
     def test_record_manual_creates_manual_required(self):
         """Manual plans create manual_required rows."""
-        dk_service = next(s for s in self.services_dk if s.id == "dk-testbroker-b")
+        dk_service = next(s for s in self.services_dk if s.id == "dk-testbroker-c")
         planned = workflow_module.plan_requests([dk_service], self.profile, self.db, limit=5)
         
         # Get manual plan (unverified email)

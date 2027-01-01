@@ -45,7 +45,8 @@ def main(argv: list[str] | None = None, registry_dir: Path | None = None) -> int
     """CLI main function. Returns 0 on success, 1 on runtime error, 2 on usage/safety refusal."""
     parser = argparse.ArgumentParser(
         description="Request removal of personal data from verified data brokers.",
-        epilog="Dry-run/preview is default. Use --send to actually send (requires TTY + typed 'SEND').",
+        epilog="Dry-run/preview is default. Use --send to actually send (requires TTY + typed 'SEND'). "
+               "Note: DE (Germany) is reserved and not accepted; use --dk for Denmark.",
     )
     
     # Country selection (mutually exclusive group with --all)
@@ -106,11 +107,15 @@ def main(argv: list[str] | None = None, registry_dir: Path | None = None) -> int
         help="Mark manual action completed"
     )
     parser.add_argument(
-        "--resolve", metavar="SERVICE_ID", choices=["sent", "failed"],
-        help="Resolve uncertain delivery as sent|failed"
+        "--resolve", nargs="+", metavar="SERVICE_ID",
+        help="Resolve an uncertain delivery: --resolve SERVICE_ID sent|failed"
     )
     
-    args = parser.parse_args(argv)
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as exc:
+        code = exc.code
+        return code if isinstance(code, int) else 2
     
     # Determine state directory
     state_dir = paths.ensure_state_dir()
@@ -124,208 +129,211 @@ def main(argv: list[str] | None = None, registry_dir: Path | None = None) -> int
     if recovered:
         logger.info("Recovered %d interrupted sends", recovered)
     
-    # --- Status commands (no country required) ---
-    profile = load_profile(state_dir)
+    try:
+        # --- Status commands (no country required) ---
+        profile = load_profile(state_dir)
     
-    if args.init:
-        if not sys.stdin.isatty():
-            _eprint("error: --init requires interactive terminal")
-            return 2
-        try:
-            profile = prompt_profile(input, print)
-            save_profile(profile, state_dir)
-            print(f"Profile saved ({profile.profile_id[:8]}...)")
-            return 0
-        except (ProfileError, EOFError, KeyboardInterrupt):
-            _eprint("Profile creation cancelled")
-            return 1
-    
-    if args.complete_manual:
-        if not profile:
-            _eprint("error: no profile found, run --init first")
-            return 1
-        count = db.complete_manual(profile.profile_id, args.complete_manual)
-        if count == 0:
-            _eprint(f"error: no manual_required rows for {args.complete_manual}")
-            return 1
-        print(f"Marked {count} manual request(s) as completed")
-        return 0
-    
-    if args.confirm:
-        if not profile:
-            _eprint("error: no profile found, run --init first")
-            return 1
-        count = db.confirm_removal(profile.profile_id, args.confirm)
-        if count == 0:
-            _eprint(f"error: no sent/manual_done rows for {args.confirm}")
-            return 1
-        print(f"Marked {count} request(s) as removal confirmed")
-        return 0
-    
-    if args.resolve:
-        if not profile:
-            _eprint("error: no profile found, run --init first")
-            return 1
-        if not args.resolve:
-            _eprint("error: --resolve requires outcome (sent|failed)")
-            return 2
-        count = db.resolve_uncertain(profile.profile_id, args.confirm, args.resolve)
-        if count == 0:
-            _eprint(f"error: no delivery_uncertain rows for {args.confirm}")
-            return 1
-        print(f"Resolved {count} uncertain delivery(ies) as {args.resolve}")
-        return 0
-    
-    # --- Country selection validation ---
-    if args.list or args.status:
-        # list/status don't require country flags
-        pass
-    else:
-        # For other commands, need country selection
-        selected_countries = []
-        if args.all:
-            selected_countries = list(SUPPORTED_COUNTRIES)
-        else:
-            if args.se:
-                selected_countries.append("SE")
-            if args.dk:
-                selected_countries.append("DK")
-            if args.us:
-                selected_countries.append("US")
-            if args.eu:
-                selected_countries.append("EU")
-        
-        if not selected_countries:
-            _eprint("error: no country selected (use --se, --dk, --us, --eu or --all)")
-            parser.print_usage(sys.stderr)
-            return 2
-        
-        # Validate limit
-        if args.limit < 1 or args.limit > 5:
-            _eprint("error: --limit must be between 1 and 5")
-            return 2
-    
-    # --- List command ---
-    if args.list:
-        registry_dir = registry_dir or paths.registry_dir()
-        for country in SUPPORTED_COUNTRIES:
+        if args.init:
+            if not sys.stdin.isatty():
+                _eprint("error: --init requires interactive terminal")
+                return 2
             try:
-                services = load_registry(country, registry_dir)
-                for svc in services:
-                    verified = any(p.verified for p in svc.pathways if p.type == "email")
-                    unverified = any(not p.verified for p in svc.pathways if p.type == "email")
-                    markers = []
-                    if unverified:
-                        markers.append("UNVERIFIED")
-                    if svc.status != "active":
-                        markers.append("INACTIVE")
-                    marker_str = " " + " ".join(markers) if markers else ""
-                    print(f"{svc.id:20} {svc.display_name:30} {svc.country:2} "
-                          f"{svc.last_verified}{marker_str}")
-            except RegistryError as e:
-                if country == "EU":
-                    print(f"EU: planned, no verified services yet")
-                else:
-                    _eprint(f"warning: could not load {country}: {e}")
-        return 0
+                profile = prompt_profile(input, print)
+                save_profile(profile, state_dir)
+                print(f"Profile saved ({profile.profile_id[:8]}...)")
+                return 0
+            except (ProfileError, EOFError, KeyboardInterrupt):
+                _eprint("Profile creation cancelled")
+                return 1
     
-    # --- Status command ---
-    if args.status:
-        history = db.history(profile.profile_id if profile else None)
-        if not history:
-            _eprint("No request history")
-            return 1
-        for row in history:
-            print(f"{row['service_id']:20} {row['country']:2} "
-                  f"{row['request_type']:12} {row['state']:20} {row['updated_at']}")
-        return 0
-    
-    # At this point we need a profile
-    if not profile:
-        _eprint("error: no profile found, run --init first")
-        return 1
-    
-    # --- Load services for selected countries ---
-    registry_dir = registry_dir or paths.registry_dir()
-    services = resolve_services(selected_countries, registry_dir)
-    
-    # Special handling for EU
-    if "EU" in selected_countries:
-        print("EU registry is planned but empty in MVP.")
-        selected_countries = [c for c in selected_countries if c != "EU"]
-        if not selected_countries:
+        if args.complete_manual:
+            if not profile:
+                _eprint("error: no profile found, run --init first")
+                return 1
+            count = db.complete_manual(profile.profile_id, args.complete_manual)
+            if count == 0:
+                _eprint(f"error: no manual_required rows for {args.complete_manual}")
+                return 1
+            print(f"Marked {count} manual request(s) as completed")
             return 0
     
-    if not services:
-        _eprint("No active services found for selected countries")
-        return 1
+        if args.confirm:
+            if not profile:
+                _eprint("error: no profile found, run --init first")
+                return 1
+            count = db.confirm_removal(profile.profile_id, args.confirm)
+            if count == 0:
+                _eprint(f"error: no sent/manual_done rows for {args.confirm}")
+                return 1
+            print(f"Marked {count} request(s) as removal confirmed")
+            return 0
     
-    # --- Plan requests ---
-    planned = plan_requests(services, profile, db, args.limit)
+        if args.resolve:
+            if not profile:
+                _eprint("error: no profile found, run --init first")
+                return 1
+            if len(args.resolve) != 2:
+                _eprint("error: --resolve requires SERVICE_ID and outcome (sent|failed)")
+                return 1
+            service_id, outcome = args.resolve
+            if outcome not in ("sent", "failed"):
+                _eprint("error: --resolve outcome must be 'sent' or 'failed'")
+                return 2
+            count = db.resolve_uncertain(profile.profile_id, service_id, outcome)
+            if count == 0:
+                _eprint(f"error: no delivery_uncertain rows for {service_id}")
+                return 1
+            print(f"Resolved {count} uncertain delivery(ies) as {outcome}")
+            return 0
     
-    # Filter for execution
-    email_plans = [p for p in planned if p.kind == "email" and p.skip_reason is None]
-    manual_plans = [p for p in planned if p.kind == "manual" and p.skip_reason is None]
-    
-    # --- Preview/dry-run (default) ---
-    if not args.send or args.dry_run:
-        if args.dry_run and args.send:
-            print("Note: --dry-run beats --send, preview only")
+        # --- Country selection validation ---
+        if args.list or args.status:
+            # list/status don't require country flags
+            pass
+        else:
+            # For other commands, need country selection
+            selected_countries = []
+            if args.all:
+                selected_countries = list(SUPPORTED_COUNTRIES)
+            else:
+                if args.se:
+                    selected_countries.append("SE")
+                if args.dk:
+                    selected_countries.append("DK")
+                if args.us:
+                    selected_countries.append("US")
+                if args.eu:
+                    selected_countries.append("EU")
         
+            if not selected_countries:
+                _eprint("error: no country selected (use --se, --dk, --us, --eu or --all)")
+                parser.print_usage(sys.stderr)
+                return 2
+        
+            # Validate limit
+            if args.limit < 1 or args.limit > 5:
+                _eprint("error: --limit must be between 1 and 5")
+                return 2
+    
+        # --- List command ---
+        if args.list:
+            registry_dir = registry_dir or paths.registry_dir()
+            for country in SUPPORTED_COUNTRIES:
+                try:
+                    services = load_registry(country, registry_dir)
+                    for svc in services:
+                        verified = any(p.verified for p in svc.pathways if p.type == "email")
+                        unverified = any(not p.verified for p in svc.pathways if p.type == "email")
+                        markers = []
+                        if unverified:
+                            markers.append("UNVERIFIED")
+                        if svc.status != "active":
+                            markers.append("INACTIVE")
+                        marker_str = " " + " ".join(markers) if markers else ""
+                        print(f"{svc.id:20} {svc.display_name:30} {svc.country:2} "
+                              f"{svc.last_verified}{marker_str}")
+                except RegistryError as e:
+                    if country == "EU":
+                        print(f"EU: planned, no verified services yet")
+                    else:
+                        _eprint(f"warning: could not load {country}: {e}")
+            return 0
+    
+        # --- Status command ---
+        if args.status:
+            history = db.history(profile.profile_id if profile else None)
+            if not history:
+                _eprint("No request history")
+                return 1
+            for row in history:
+                print(f"{row['service_id']:20} {row['country']:2} "
+                      f"{row['request_type']:12} {row['state']:20} {row['updated_at']}")
+            return 0
+    
+        # At this point we need a profile
+        if not profile:
+            _eprint("error: no profile found, run --init first")
+            return 1
+    
+        # --- Load services for selected countries ---
+        registry_dir = registry_dir or paths.registry_dir()
+        services = resolve_services(selected_countries, registry_dir)
+    
+        # Special handling for EU
+        if "EU" in selected_countries:
+            print("EU registry is planned but empty in MVP.")
+            selected_countries = [c for c in selected_countries if c != "EU"]
+            if not selected_countries:
+                return 0
+    
+        if not services:
+            _eprint("No active services found for selected countries")
+            return 1
+    
+        # --- Plan requests ---
+        planned = plan_requests(services, profile, db, args.limit)
+    
+        # Filter for execution
+        email_plans = [p for p in planned if p.kind == "email" and p.skip_reason is None]
+        manual_plans = [p for p in planned if p.kind == "manual" and p.skip_reason is None]
+    
+        # --- Preview/dry-run (default) ---
+        if not args.send or args.dry_run:
+            if args.dry_run and args.send:
+                print("Note: --dry-run beats --send, preview only")
+        
+            preview_text = preview(planned, profile, args.language)
+            print(preview_text)
+            # Dry-run/preview must write ZERO DB rows (no record_manual here).
+            return 0
+    
+        # --- Send with authorization ---
+        if not sys.stdin.isatty():
+            _eprint("error: --send requires interactive terminal")
+            return 2
+    
+        # Show preview first
         preview_text = preview(planned, profile, args.language)
         print(preview_text)
-        
+    
+        # Authorization
+        try:
+            typed = input("Type SEND to authorize: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            _eprint("\nSend cancelled")
+            return 0
+    
+        if typed != "SEND":
+            _eprint("Send not authorized")
+            return 0
+    
+        # Record manual requests first
         if manual_plans:
             record_manual(manual_plans, profile, db)
-            print(f"\nRecorded {len(manual_plans)} manual request(s)")
-        
-        return 0
+            print(f"Recorded {len(manual_plans)} manual request(s)")
     
-    # --- Send with authorization ---
-    if not sys.stdin.isatty():
-        _eprint("error: --send requires interactive terminal")
-        return 2
+        # Skip if no email plans
+        if not email_plans:
+            print("No email requests to send")
+            return 0
     
-    # Show preview first
-    preview_text = preview(planned, profile, args.language)
-    print(preview_text)
+        # Get SMTP settings
+        settings = _load_settings(state_dir)
+        host = settings.get("host") or input("SMTP host: ").strip()
+        port = int(settings.get("port") or input("SMTP port (587): ") or "587")
+        username = settings.get("username") or input("SMTP username: ").strip()
+        password = getpass.getpass("SMTP password: ")
     
-    # Authorization
-    try:
-        typed = input("Type SEND to authorize: ").strip()
-    except (EOFError, KeyboardInterrupt):
-        _eprint("\nSend cancelled")
-        return 0
+        config = SmtpConfig(host, port, username)
     
-    if typed != "SEND":
-        _eprint("Send not authorized")
-        return 0
+        # Execute
+        print(f"Sending {len(email_plans)} email request(s)...")
+        result = execute_email(email_plans, profile, db, config, password, args.language)
     
-    # Record manual requests first
-    if manual_plans:
-        record_manual(manual_plans, profile, db)
-        print(f"Recorded {len(manual_plans)} manual request(s)")
+        print(f"Result: {result.get('sent', 0)} sent, "
+              f"{result.get('delivery_uncertain', 0)} uncertain, "
+              f"{result.get('failed', 0)} failed")
     
-    # Skip if no email plans
-    if not email_plans:
-        print("No email requests to send")
-        return 0
-    
-    # Get SMTP settings
-    settings = _load_settings(state_dir)
-    host = settings.get("host") or input("SMTP host: ").strip()
-    port = int(settings.get("port") or input("SMTP port (587): ") or "587")
-    username = settings.get("username") or input("SMTP username: ").strip()
-    password = getpass.getpass("SMTP password: ")
-    
-    config = SmtpConfig(host, port, username)
-    
-    # Execute
-    print(f"Sending {len(email_plans)} email request(s)...")
-    result = execute_email(email_plans, profile, db, config, password, args.language)
-    
-    print(f"Result: {result.get('sent', 0)} sent, "
-          f"{result.get('delivery_uncertain', 0)} uncertain, "
-          f"{result.get('failed', 0)} failed")
-    
-    return 0 if result.get("failed", 0) == 0 else 1
+        return 0 if result.get("failed", 0) == 0 else 1
+    finally:
+        db.close()

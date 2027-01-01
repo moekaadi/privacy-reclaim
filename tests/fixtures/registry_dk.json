@@ -55,17 +55,6 @@
           "notes": "Shared fictitious endpoint (alias brand).",
           "source_url": "https://dk-testbroker-b.example.org/privacy",
           "verified_date": "2027-01-01"
-        },
-        {
-          "id": "email-unverified",
-          "type": "email",
-          "endpoint": "privacy-unverified@dk-testbroker-b.example.org",
-          "verified": false,
-          "identity_required": [],
-          "steps": [],
-          "notes": "Fictitious unverified endpoint; must never be used for sending.",
-          "source_url": "https://dk-testbroker-b.example.org/privacy",
-          "verified_date": "2027-01-01"
         }
       ],
       "rights": ["gdpr-art-17"],
@@ -74,6 +63,39 @@
       "limitations": ["Fictitious service used only for tests."],
       "sources": [
         {"url": "https://dk-testbroker-b.example.org/privacy", "date": "2027-01-01"}
+      ],
+      "last_verified": "2027-01-01",
+      "status": "active"
+    },
+    {
+      "id": "dk-testbroker-c",
+      "canonical_id": "dk-testbroker-c",
+      "display_name": "Testbroker Denmark C",
+      "country": "DK",
+      "website": "https://dk-testbroker-c.example.org",
+      "privacy_policy_url": "https://dk-testbroker-c.example.org/privacy",
+      "company_name": "Testbroker C ApS",
+      "company_group": "Example Group",
+      "aliases": ["Testbroker DK C"],
+      "pathways": [
+        {
+          "id": "email-unverified",
+          "type": "email",
+          "endpoint": "privacy-unverified@dk-testbroker-c.example.org",
+          "verified": false,
+          "identity_required": [],
+          "steps": [],
+          "notes": "Fictitious unverified endpoint; must never be used for sending.",
+          "source_url": "https://dk-testbroker-c.example.org/privacy",
+          "verified_date": "2027-01-01"
+        }
+      ],
+      "rights": ["gdpr-art-17"],
+      "jurisdiction": "DK",
+      "default_language": "da",
+      "limitations": ["Fictitious service used only for tests."],
+      "sources": [
+        {"url": "https://dk-testbroker-c.example.org/privacy", "date": "2027-01-01"}
       ],
       "last_verified": "2027-01-01",
       "status": "active"

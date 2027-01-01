@@ -190,7 +190,7 @@ class TestResolveAndDedup(unittest.TestCase):
         ids = [s.id for s in services]
         self.assertEqual(
             ids,
-            ["se-testbroker", "dk-testbroker-a", "dk-testbroker-b", "dk-testbroker-inactive", "us-testbroker"],
+            ["se-testbroker", "dk-testbroker-a", "dk-testbroker-b", "dk-testbroker-c", "dk-testbroker-inactive", "us-testbroker"],
         )
         # duplicates in the country list do not duplicate services
         again = registry.resolve_services(["SE", "SE", "DK", "US", "EU"], FIXTURES)
