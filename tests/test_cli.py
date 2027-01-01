@@ -465,5 +465,55 @@ class TestCLI(unittest.TestCase):
                     self.assertTrue(profile_path.exists())
 
 
+    def test_zero_args_tty_enters_menu(self):
+        """Zero args on a TTY with profile -> run_menu called once, rc 0."""
+        with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=True):
+            with patch('privacy_reclaim.cli.sys.stdout.isatty', return_value=True):
+                with patch('privacy_reclaim.cli.run_menu', return_value=0) as mock_menu:
+                    return_code = main([], registry_dir=self.fixtures_dir)
+        self.assertEqual(return_code, 0)
+        mock_menu.assert_called_once()
+
+    def test_zero_args_non_tty_exits_2(self):
+        """Zero args on non-TTY -> rc 2, run_menu not called, no input() blocking."""
+        with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=False):
+            with patch('privacy_reclaim.cli.sys.stdout.isatty', return_value=False):
+                with patch('privacy_reclaim.cli.run_menu') as mock_menu:
+                    with contextlib.redirect_stderr(io.StringIO()) as err:
+                        return_code = main([], registry_dir=self.fixtures_dir)
+        self.assertEqual(return_code, 2)
+        mock_menu.assert_not_called()
+        self.assertIn("error", err.getvalue().lower())
+
+    def test_zero_args_no_profile_exits_1(self):
+        """Zero args on TTY without profile -> rc 1, stderr mentions --init."""
+        profile_path = Path(self.tmpdir) / "profile.json"
+        if profile_path.exists():
+            profile_path.unlink()
+        with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=True):
+            with patch('privacy_reclaim.cli.sys.stdout.isatty', return_value=True):
+                with patch('privacy_reclaim.cli.run_menu') as mock_menu:
+                    with contextlib.redirect_stderr(io.StringIO()) as err:
+                        return_code = main([], registry_dir=self.fixtures_dir)
+        self.assertEqual(return_code, 1)
+        mock_menu.assert_not_called()
+        self.assertIn("--init", err.getvalue())
+
+    def test_zero_args_corrupt_registry_exits_1(self):
+        """Zero args on TTY with corrupt se.json -> rc 1, no traceback."""
+        bad_dir = Path(self.tmpdir) / "badreg_zero"
+        bad_dir.mkdir()
+        (bad_dir / "se.json").write_text("{not valid json", encoding="utf-8")
+        with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=True):
+            with patch('privacy_reclaim.cli.sys.stdout.isatty', return_value=True):
+                with patch('privacy_reclaim.cli.run_menu') as mock_menu:
+                    with contextlib.redirect_stderr(io.StringIO()) as err:
+                        return_code = main([], registry_dir=bad_dir)
+        self.assertEqual(return_code, 1)
+        mock_menu.assert_not_called()
+        self.assertIn("error", err.getvalue().lower())
+        self.assertNotIn("Traceback", err.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

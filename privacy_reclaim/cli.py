@@ -16,6 +16,7 @@ from .registry import load_registry, resolve_services, RegistryError, SUPPORTED_
 from .profile import Profile, load_profile, save_profile, prompt_profile, ProfileError
 from .safelog import setup_logging
 from .state import StateDB
+from .menu import run_menu
 from .workflow import plan_requests, preview, execute_email, record_manual
 from .mailer import SmtpConfig
 
@@ -137,6 +138,22 @@ def main(argv: list[str] | None = None, registry_dir: Path | None = None) -> int
     try:
         # --- Status commands (no country required) ---
         profile = load_profile(state_dir)
+
+        # Zero-args default: interactive Swedish menu on a TTY.
+        raw = sys.argv[1:] if argv is None else argv
+        if not raw:
+            if sys.stdin.isatty() and sys.stdout.isatty():
+                if not profile:
+                    _eprint("error: no profile found, run --init first")
+                    return 1
+                reg_dir = registry_dir or paths.registry_dir()
+                try:
+                    services = load_registry("SE", reg_dir)
+                except RegistryError as exc:
+                    _eprint(f"error: could not load registry: {exc}")
+                    return 1
+                return run_menu(services, profile, db)
+            # Non-TTY zero-args falls through to the existing no-country exit-2 path.
     
         if args.init:
             if not sys.stdin.isatty():
