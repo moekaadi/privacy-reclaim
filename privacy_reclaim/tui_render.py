@@ -209,11 +209,14 @@ def email_lines(
         marker = ">" if idx == selected else " "
         box = "[x]" if svc.id in checked_set else "[ ]"
         state = _state_of(svc, latest)
+        done = "✓" if state in ("sent", "manual_done", "removal_confirmed") else "·"
         endpoint = next(
             (pw.endpoint for pw in svc.pathways if pw.type == "email" and pw.verified),
             "",
         )
-        lines.append(f"{marker} {box} {svc.display_name} — {state} ({endpoint})")
+        lines.append(
+            f"{marker} {box} {done} {svc.display_name} — {state} ({endpoint})"
+        )
     return lines
 
 

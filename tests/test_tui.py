@@ -527,9 +527,9 @@ class TestTUI(unittest.TestCase):
             input_fn=scripted_input(["", "OPEN"]),
         )
         self.assertEqual(rc2, 0)
-        self.assertEqual(len(self.opened), 1)
-        self.assertIn("duplicate", output2)
-        self.assertEqual(len(self.db.history(self.profile.profile_id)), 1)
+        self.assertEqual(len(self.opened), 2)
+        self.assertNotIn("duplicate", output2)
+        self.assertEqual(self._latest_state("se-ratsit"), "opened")
         self.assertEqual(self._send_log_count(), 1)
 
     def test_opened_allows_reopen_before_mark_sent(self):

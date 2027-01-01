@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import os
 import shutil
 import subprocess
@@ -228,11 +229,17 @@ def _open_mailto_selected(
         return "No services selected (Space toggles)"
 
     planned = plan_requests(checked_services, p, db, 5)
+    # Already-sent services can still be reopened in the mail app manually;
+    # only non-duplicate limits (daily/run) block opening.
     email_plans = [
-        plan for plan in planned
-        if plan.kind == "email" and plan.skip_reason is None
+        replace(plan, skip_reason=None)
+        for plan in planned
+        if plan.kind == "email" and plan.skip_reason in (None, "duplicate")
     ]
-    skipped = [plan for plan in planned if plan.skip_reason is not None]
+    skipped = [
+        plan for plan in planned
+        if plan.skip_reason not in (None, "duplicate")
+    ]
     skip_summary = ", ".join(
         f"{plan.service.id} ({plan.skip_reason})" for plan in skipped
     )
@@ -241,7 +248,7 @@ def _open_mailto_selected(
             return f"No email requests to open: {skip_summary}"
         return "No email requests to open"
 
-    write(preview(planned, p, lang))
+    write(preview(email_plans, p, lang))
     if skip_summary:
         write(f"Skipped: {skip_summary}\n")
 

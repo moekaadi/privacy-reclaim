@@ -261,8 +261,10 @@ class TestEmailLines(unittest.TestCase):
         self.assertIn("[x]", ratsit)
         self.assertIn(">", ratsit)
         self.assertIn("sent", ratsit)
+        self.assertIn("✓", ratsit)
         self.assertIn("[ ]", merinfo)
         self.assertNotIn(">", merinfo)
+        self.assertNotIn("✓", merinfo)
 
 
 class TestGuideLines(unittest.TestCase):
