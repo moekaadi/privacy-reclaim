@@ -10,6 +10,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from privacy_reclaim.profile import Profile
 from privacy_reclaim.registry import Pathway, load_registry
 from privacy_reclaim.tui_render import (
+    SECTION_EMAIL,
+    SECTION_SELF,
+    TABS,
+    country_lines,
     email_lines,
     frame_screen,
     guide_lines,
@@ -17,6 +21,7 @@ from privacy_reclaim.tui_render import (
     profile_lines,
     sweden_lines,
     tab_bar,
+    tab_rows,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -58,21 +63,30 @@ def make_service(sid, name, ptype="self_service", endpoint=None, verified=True):
 
 
 class TestTabBar(unittest.TestCase):
+    def test_tab_order_and_no_email_tab(self):
+        self.assertEqual(
+            TABS, ("Home", "Profile", "Sweden", "Denmark", "International")
+        )
+        self.assertNotIn("Email", TABS)
+        bar = tab_bar("Home")
+        order = ["Home", "Profile", "Sweden", "Denmark", "International"]
+        positions = [bar.index(name) for name in order]
+        self.assertEqual(positions, sorted(positions))
+
     def test_brackets_only_active_tab(self):
         bar = tab_bar("Home")
         self.assertIn("[Home]", bar)
         self.assertNotIn("[Sweden]", bar)
-        self.assertIn("Sweden", bar)
-        self.assertIn("Email", bar)
-        self.assertIn("Profile", bar)
+        for name in ("Profile", "Sweden", "Denmark", "International"):
+            self.assertIn(name, bar)
 
-        self.assertIn("[Email]", tab_bar("Email"))
-        self.assertNotIn("[Home]", tab_bar("Email"))
+        self.assertIn("[Denmark]", tab_bar("Denmark"))
+        self.assertNotIn("[Home]", tab_bar("Denmark"))
 
     def test_active_tab_is_colored(self):
         bar = tab_bar("Home")
         self.assertIn("\x1b[7m[Home]\x1b[0m", bar)
-        self.assertIn("\x1b[7m[Email]\x1b[0m", tab_bar("Email"))
+        self.assertIn("\x1b[7m[International]\x1b[0m", tab_bar("International"))
         # Inactive tabs are not wrapped in the style sequence.
         self.assertNotIn("\x1b[7mSweden", bar)
 
@@ -142,23 +156,146 @@ class TestFrameScreen(unittest.TestCase):
 
 
 class TestHomeLines(unittest.TestCase):
-    def test_required_phrases_and_progress(self):
-        services = [
-            make_service("se-a", "A"),
-            make_service("se-b", "B"),
-            make_service("se-c", "C"),
-        ]
-        latest = {
-            "se-a": {"state": "manual_done"},
-            "se-b": {"state": "sent"},
-        }
-        text = "\n".join(home_lines(Profile(name="Moe", email="moe@example.org"), services, latest))
+    def test_required_phrases_and_no_progress(self):
+        text = "\n".join(home_lines(Profile(name="Moe", email="moe@example.org")))
         self.assertIn("Moe", text)
         self.assertIn("not legal advice", text.lower())
         self.assertIn("no account", text.lower())
         self.assertIn("telemetry", text.lower())
-        self.assertIn("Progress: 1 of 3 done", text)
+        self.assertNotIn("Progress", text)
         self.assertIn("data broker", text.lower())
+        for tab in ("Home", "Profile", "Sweden", "Denmark", "International"):
+            self.assertIn(tab, text)
+
+
+def _make_service_with_pathways(sid, name, country, pathways):
+    base = make_service(sid, name)
+    return dataclasses.replace(
+        base,
+        country=country,
+        jurisdiction=country,
+        pathways=pathways,
+    )
+
+
+def _pw(ptype, verified=True, endpoint=None):
+    return Pathway(
+        id=f"{ptype}-{verified}",
+        type=ptype,
+        endpoint=endpoint or (
+            "https://example.org/remove"
+            if ptype != "email"
+            else "gdpr@example.org"
+        ),
+        verified=verified,
+        identity_required=[],
+        steps=[],
+        notes="",
+        source_url="https://example.org/privacy",
+        verified_date="2027-01-01",
+    )
+
+
+class TestTabRows(unittest.TestCase):
+    def test_sweden_self_service_first_and_no_duplicates(self):
+        form = _make_service_with_pathways(
+            "se-form", "Form", "SE", [_pw("manual_form")]
+        )
+        email = _make_service_with_pathways(
+            "se-mail", "Mail", "SE", [_pw("email")]
+        )
+        # Duplicate of se-form by website hostname (case-insensitive).
+        dup = dataclasses.replace(
+            form, id="se-form-copy", website="HTTPS://SE-FORM.EXAMPLE.ORG"
+        )
+        rows = tab_rows([email, form, dup], "Sweden")
+        self.assertEqual(
+            rows, [(SECTION_SELF, form), (SECTION_EMAIL, email)]
+        )
+
+    def test_denmark_classification_paqle_hidden(self):
+        krak = _make_service_with_pathways(
+            "dk-krak",
+            "Krak",
+            "DK",
+            [_pw("self_service"), _pw("email", verified=False)],
+        )
+        paqle = _make_service_with_pathways(
+            "dk-paqle", "Paqle", "DK", [_pw("email", verified=False)]
+        )
+        proff = _make_service_with_pathways(
+            "dk-proff", "Proff", "DK", [_pw("email")]
+        )
+        rows = tab_rows([paqle, proff, krak], "Denmark")
+        self.assertEqual(
+            rows, [(SECTION_SELF, krak), (SECTION_EMAIL, proff)]
+        )
+        names = [svc.display_name for _, svc in rows]
+        self.assertNotIn("Paqle", names)
+
+    def test_international_email_first_and_excludes_se_dk_duplicates(self):
+        us_mail = _make_service_with_pathways(
+            "us-mail", "US Mail", "US", [_pw("email")]
+        )
+        us_form = _make_service_with_pathways(
+            "us-form", "US Form", "US", [_pw("manual_form")]
+        )
+        # Same id as a SE service.
+        dup_id = _make_service_with_pathways(
+            "se-form", "Dup ID", "US", [_pw("email")]
+        )
+        # Same hostname as a DK service.
+        dup_host = _make_service_with_pathways(
+            "xx-host", "Dup Host", "US", [_pw("email")]
+        )
+        dup_host = dataclasses.replace(
+            dup_host, website="https://WWW.KRAK.DK"
+        )
+        se_form = _make_service_with_pathways(
+            "se-form", "SE Form", "SE", [_pw("manual_form")]
+        )
+        dk_krak = _make_service_with_pathways(
+            "dk-krak", "Krak", "DK", [_pw("self_service")]
+        )
+        dk_krak = dataclasses.replace(
+            dk_krak, website="https://www.krak.dk"
+        )
+        unverified = _make_service_with_pathways(
+            "us-unver", "Unver", "US", [_pw("email", verified=False)]
+        )
+        rows = tab_rows(
+            [us_form, us_mail, dup_id, dup_host, unverified, se_form, dk_krak],
+            "International",
+        )
+        self.assertEqual(
+            rows, [(SECTION_EMAIL, us_mail), (SECTION_SELF, us_form)]
+        )
+
+
+class TestCountryLines(unittest.TestCase):
+    def test_headings_and_markers(self):
+        form = _make_service_with_pathways(
+            "se-form", "Form", "SE", [_pw("manual_form")]
+        )
+        mail = _make_service_with_pathways(
+            "se-mail", "Mail", "SE", [_pw("email")]
+        )
+        rows = [(SECTION_SELF, form), (SECTION_EMAIL, mail)]
+        lines = country_lines(
+            rows, {"se-form": {"state": "manual_done"}}, selected=1,
+            checked={"se-mail"},
+        )
+        text = "\n".join(lines)
+        self.assertIn("Self-service / forms", text)
+        self.assertIn("Email", text)
+        form_line = next(line for line in lines if "Form" in line)
+        mail_line = next(line for line in lines if "Mail" in line)
+        self.assertIn("✓", form_line)
+        self.assertIn("manual_form", form_line)
+        self.assertNotIn(">", form_line)
+        self.assertIn(">", mail_line)
+        self.assertIn("[x]", mail_line)
+        self.assertIn("(", mail_line)
 
 
 class TestSwedenLines(unittest.TestCase):

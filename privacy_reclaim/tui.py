@@ -20,14 +20,18 @@ from .state import StateDB
 from .templates import render_request
 from .tui_keys import read_key as default_read_key
 from .tui_render import (
+    COUNTRY_TABS,
     PROFILE_FIELD_LABELS,
-    email_lines,
+    SECTION_EMAIL,
+    SECTION_SELF,
+    TABS,
+    country_lines,
     frame_screen,
     guide_lines,
     home_lines,
     profile_lines,
-    sweden_lines,
     tab_bar,
+    tab_rows,
 )
 from .workflow import plan_requests, preview
 
@@ -49,10 +53,10 @@ def has_verified_email(service: Service) -> bool:
 
 
 def manual_pathway(service: Service):
-    """Return the first self_service pathway, else the first manual_form."""
+    """Return the first verified self_service, else verified manual_form."""
     for pathway_type in ("self_service", "manual_form"):
         for pathway in service.pathways:
-            if pathway.type == pathway_type:
+            if pathway.type == pathway_type and pathway.verified:
                 return pathway
     return None
 
@@ -144,25 +148,6 @@ def _edit_profile_field(
     return new_profile, f"{label} updated"
 
 
-def has_self_service(service: Service) -> bool:
-    """True when the service offers a self-service pathway (e.g. BankID/MitID)."""
-    return any(pw.type == "self_service" for pw in service.pathways)
-
-
-def _manual_services(services: list[Service]) -> list[Service]:
-    return [
-        svc for svc in services
-        if has_self_service(svc) or not has_verified_email(svc)
-    ]
-
-
-def _email_services(services: list[Service]) -> list[Service]:
-    return [
-        svc for svc in services
-        if has_verified_email(svc) and not has_self_service(svc)
-    ]
-
-
 def _webbrowser_open(url: str) -> None:
     if not webbrowser.open(url):
         raise RuntimeError("could not open default mail app")
@@ -186,9 +171,17 @@ def open_mailto(url: str) -> None:
 def ask_language(
     input_fn: Callable[[str], str],
     write: Callable[[str], object] | None = None,
+    first: str = "sv",
 ) -> str | None:
-    """Ask once for Swedish/English; return 'sv'/'en' or None on cancel."""
-    prompt = "1) Svenska  2) English [Svenska]: "
+    """Ask for the local language/English; return 'sv'/'da'/'en' or None.
+
+    ``first`` is the local language offered as choice 1: 'sv' (Svenska) or
+    'da' (Dansk). Choice 2 is always English.
+    """
+    if first not in ("sv", "da"):
+        first = "sv"
+    first_label = "Svenska" if first == "sv" else "Dansk"
+    prompt = f"1) {first_label}  2) English [{first_label}]: "
     while True:
         try:
             if write is not None:
@@ -201,13 +194,13 @@ def ask_language(
         if typed is None:
             typed = ""
         value = str(typed).strip().lower()
-        if value in ("", "1", "sv", "s", "svenska"):
-            return "sv"
+        if value in ("", "1", first, first[0], first_label.lower()):
+            return first
         if value in ("2", "en", "e", "english"):
             return "en"
         if value == "q":
             return None
-        hint = "Choose 1 (Svenska) or 2 (English), or q to cancel.\n"
+        hint = f"Choose 1 ({first_label}) or 2 (English), or q to cancel.\n"
         if write is not None:
             write(hint)
         else:
@@ -319,42 +312,55 @@ def run_tui(
     sleep_fn: Callable[[float], object] = time.sleep,
 ) -> int:
     """Run the interactive TUI. Always returns 0 on quit/EOF/interrupt."""
-    tabs = ["Home", "Sweden", "Email", "Profile"]
+    tabs = list(TABS)
     active = "Home"
-    selections = {"Sweden": 0, "Email": 0, "Profile": 0}
+    selections = {
+        "Sweden": 0,
+        "Denmark": 0,
+        "International": 0,
+        "Profile": 0,
+    }
     checked_emails: set[str] = set()
     guide = None
     message = ""
     profile = p
     lang: str | None = None
 
+    def _ask_for_tab(tab: str) -> str | None:
+        """Prompt for a country tab's language; International is English."""
+        if tab == "International":
+            return "en"
+        first = "sv" if tab == "Sweden" else "da"
+        return ask_language(input_fn, write=write, first=first)
+
     try:
         write(ENTER_ALT_SCREEN)
         while True:
             latest = _latest_states(db, profile.profile_id)
-            sweden = _manual_services(services)
-            emails = _email_services(services)
-
-            if active == "Sweden" and sweden:
-                selections["Sweden"] %= len(sweden)
-            else:
-                selections["Sweden"] = 0
-            if active == "Email" and emails:
-                selections["Email"] %= len(emails)
-            else:
-                selections["Email"] = 0
+            rows_by_tab = {
+                tab: tab_rows(services, tab) for tab in COUNTRY_TABS
+            }
+            rows = rows_by_tab.get(active, [])
+            if active in rows_by_tab:
+                if rows:
+                    selections[active] %= len(rows)
+                else:
+                    selections[active] = 0
             selections["Profile"] %= len(PROFILE_FIELD_LABELS)
 
             header = "privacy-reclaim"
             if lang is not None:
-                lang_label = "Svenska" if lang == "sv" else "English"
+                lang_label = {"sv": "Svenska", "da": "Dansk", "en": "English"}.get(
+                    lang, lang
+                )
                 header += f" · Language: {lang_label}"
 
             lines = [tab_bar(active), ""]
             if guide is not None:
-                guide_service, guide_pathway = guide
-                guide_lang = lang or "sv"
-                guide_text = render_guide(guide_service, guide_pathway, guide_lang)
+                guide_service, guide_pathway, guide_lang = guide
+                guide_text = render_guide(
+                    guide_service, guide_pathway, guide_lang
+                )
                 lines.extend(
                     guide_lines(guide_service, guide_pathway, guide_text, profile)
                 )
@@ -363,31 +369,26 @@ def run_tui(
                 footer = "Enter open website · m mark done · Esc back · q quit"
             else:
                 if active == "Home":
-                    lines.extend(home_lines(profile, services, latest))
+                    lines.extend(home_lines(profile))
                     footer = "Left/Right/Tab switch tab · q quit"
-                elif active == "Sweden":
-                    lines.extend(sweden_lines(sweden, latest, selections["Sweden"]))
+                elif active == "Profile":
+                    lines.extend(profile_lines(profile, selections["Profile"]))
                     footer = (
-                        "Up/Down select · Enter open guide · "
+                        "Up/Down select · Enter edit field · "
                         "Left/Right/Tab switch tab · q quit"
                     )
-                elif active == "Email":
+                else:
                     lines.extend(
-                        email_lines(
-                            emails,
+                        country_lines(
+                            rows,
                             latest,
-                            selections["Email"],
+                            selections[active],
                             checked_emails,
                         )
                     )
                     footer = (
-                        "Up/Down select · Space toggle · s preview & open · "
-                        "m mark sent · Left/Right/Tab switch tab · q quit"
-                    )
-                else:  # Profile
-                    lines.extend(profile_lines(profile, selections["Profile"]))
-                    footer = (
-                        "Up/Down select · Enter edit field · "
+                        "Up/Down select · Space toggle email · "
+                        "s preview & open · m mark sent · Enter open guide · "
                         "Left/Right/Tab switch tab · q quit"
                     )
                 if message:
@@ -402,7 +403,7 @@ def run_tui(
                 break
 
             if guide is not None:
-                guide_service, guide_pathway = guide
+                guide_service, guide_pathway, _guide_lang = guide
                 if key == "ESC":
                     guide = None
                     message = ""
@@ -431,37 +432,42 @@ def run_tui(
 
             if key in ("UP", "DOWN"):
                 delta = 1 if key == "DOWN" else -1
-                if active == "Sweden" and sweden:
-                    selections["Sweden"] = (selections["Sweden"] + delta) % len(sweden)
-                elif active == "Email" and emails:
-                    selections["Email"] = (selections["Email"] + delta) % len(emails)
+                if active in rows_by_tab:
+                    if rows:
+                        selections[active] = (
+                            selections[active] + delta
+                        ) % len(rows)
                 elif active == "Profile":
                     selections["Profile"] = (
                         selections["Profile"] + delta
                     ) % len(PROFILE_FIELD_LABELS)
                 continue
 
-            if key == "SPACE" and active == "Email" and emails:
-                svc = emails[selections["Email"]]
-                if svc.id in checked_emails:
-                    checked_emails.remove(svc.id)
-                else:
-                    checked_emails.add(svc.id)
+            if key == "SPACE" and active in rows_by_tab and rows:
+                section, svc = rows[selections[active]]
+                if section == SECTION_EMAIL:
+                    if svc.id in checked_emails:
+                        checked_emails.remove(svc.id)
+                    else:
+                        checked_emails.add(svc.id)
                 continue
 
-            if key == "s" and active == "Email":
+            if key == "s" and active in rows_by_tab:
                 checked_services = [
-                    svc for svc in emails if svc.id in checked_emails
+                    svc
+                    for section, svc in rows
+                    if section == SECTION_EMAIL and svc.id in checked_emails
                 ]
                 if not checked_services:
                     message = "No services selected (Space toggles)"
                     continue
                 write(CLEAR_SCREEN + SHOW_CURSOR)
-                lang = ask_language(input_fn, write=write)
+                chosen = _ask_for_tab(active)
                 write(HIDE_CURSOR)
-                if lang is None:
+                if chosen is None:
                     message = "Language selection cancelled; nothing was marked"
                 else:
+                    lang = chosen
                     write(CLEAR_SCREEN + SHOW_CURSOR)
                     message = _open_mailto_selected(
                         checked_services,
@@ -469,39 +475,45 @@ def run_tui(
                         db,
                         write,
                         input_fn,
-                        lang=lang,
+                        lang=chosen,
                         open_fn=open_fn,
                         sleep_fn=sleep_fn,
                     )
                     write(HIDE_CURSOR)
                 continue
 
-            if key == "m" and active == "Email" and emails:
-                svc = emails[selections["Email"]]
-                row = latest.get(svc.id)
-                if row is not None and row.get("state") == "opened":
-                    db.mark_sent(profile.profile_id, svc.id)
-                    db.record_send()
-                    message = f"{svc.id}: marked sent"
-                else:
-                    message = "no opened email to mark sent"
+            if key == "m" and active in rows_by_tab and rows:
+                section, svc = rows[selections[active]]
+                if section == SECTION_EMAIL:
+                    row = latest.get(svc.id)
+                    if row is not None and row.get("state") == "opened":
+                        db.mark_sent(profile.profile_id, svc.id)
+                        db.record_send()
+                        message = f"{svc.id}: marked sent"
+                    else:
+                        message = "no opened email to mark sent"
                 continue
 
             if key == "ENTER":
-                if active == "Sweden" and sweden:
-                    svc = sweden[selections["Sweden"]]
-                    pw = manual_pathway(svc)
-                    if pw is None:
-                        message = f"{svc.id}: no manual pathway"
-                    else:
-                        write(CLEAR_SCREEN + SHOW_CURSOR)
-                        lang = ask_language(input_fn, write=write)
-                        write(HIDE_CURSOR)
-                        if lang is None:
-                            message = "Language selection cancelled; no guide opened"
+                if active in rows_by_tab and rows:
+                    section, svc = rows[selections[active]]
+                    if section == SECTION_SELF:
+                        pw = manual_pathway(svc)
+                        if pw is None:
+                            message = f"{svc.id}: no manual pathway"
                         else:
-                            guide = (svc, pw)
-                            message = ""
+                            write(CLEAR_SCREEN + SHOW_CURSOR)
+                            chosen = _ask_for_tab(active)
+                            write(HIDE_CURSOR)
+                            if chosen is None:
+                                message = (
+                                    "Language selection cancelled; "
+                                    "no guide opened"
+                                )
+                            else:
+                                lang = chosen
+                                guide = (svc, pw, chosen)
+                                message = ""
                 elif active == "Profile":
                     write(CLEAR_SCREEN + SHOW_CURSOR)
                     profile, message = _edit_profile_field(

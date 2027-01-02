@@ -467,7 +467,7 @@ class TestCLI(unittest.TestCase):
 
 
     def test_zero_args_tty_enters_tui(self):
-        """Zero args on a TTY -> run_tui called once with services/profile/db and state_dir, rc 0."""
+        """Zero args on a TTY -> run_tui called with combined SE/DK/US services."""
         with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=True):
             with patch('privacy_reclaim.cli.sys.stdout.isatty', return_value=True):
                 with patch('privacy_reclaim.cli.run_tui', return_value=0) as mock_tui:
@@ -477,7 +477,11 @@ class TestCLI(unittest.TestCase):
         args, kwargs = mock_tui.call_args
         self.assertEqual(len(args), 3)
         services, profile, db = args
-        expected_ids = [s.id for s in load_registry("SE", self.fixtures_dir)]
+        expected_ids = [
+            s.id
+            for country in ("SE", "DK", "US")
+            for s in load_registry(country, self.fixtures_dir)
+        ]
         self.assertEqual([s.id for s in services], expected_ids)
         self.assertEqual(profile.name, "Anna Exempelsson")
         self.assertEqual(profile.email, "anna.exempelsson@example.com")
@@ -518,7 +522,11 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(profile.postal_code, "123 45")
         self.assertEqual(profile.country, "Sweden")
         self.assertEqual(profile.birth_year, 1980)
-        expected_ids = [s.id for s in load_registry("SE", self.fixtures_dir)]
+        expected_ids = [
+            s.id
+            for country in ("SE", "DK", "US")
+            for s in load_registry(country, self.fixtures_dir)
+        ]
         self.assertEqual([s.id for s in captured["services"]], expected_ids)
         self.assertIsInstance(captured["db"], StateDB)
         state_dir = captured["state_dir"]
@@ -557,19 +565,60 @@ class TestCLI(unittest.TestCase):
         mock_tui.assert_not_called()
         self.assertIn("error", err.getvalue().lower())
 
-    def test_zero_args_no_profile_exits_1(self):
-        """Zero args on TTY without profile -> rc 1, stderr mentions --init."""
+    def test_zero_args_no_profile_runs_onboarding_then_tui(self):
+        """Zero args on TTY without profile -> prompt/save, then enter TUI."""
         profile_path = Path(self.tmpdir) / "profile.json"
         if profile_path.exists():
             profile_path.unlink()
+        created = Profile(
+            name="New Person",
+            email="new.person@example.org",
+        )
         with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=True):
             with patch('privacy_reclaim.cli.sys.stdout.isatty', return_value=True):
-                with patch('privacy_reclaim.cli.run_tui') as mock_tui:
-                    with contextlib.redirect_stderr(io.StringIO()) as err:
-                        return_code = main([], registry_dir=self.fixtures_dir)
-        self.assertEqual(return_code, 1)
-        mock_tui.assert_not_called()
-        self.assertIn("--init", err.getvalue())
+                with patch(
+                    'privacy_reclaim.cli.prompt_profile',
+                    return_value=created,
+                ) as mock_prompt:
+                    with patch(
+                        'privacy_reclaim.cli.save_profile'
+                    ) as mock_save:
+                        with patch(
+                            'privacy_reclaim.cli.run_tui', return_value=0
+                        ) as mock_tui:
+                            return_code = main(
+                                [], registry_dir=self.fixtures_dir
+                            )
+        self.assertEqual(return_code, 0)
+        mock_prompt.assert_called_once()
+        mock_save.assert_called_once_with(created, Path(self.tmpdir))
+        mock_tui.assert_called_once()
+        args, _kwargs = mock_tui.call_args
+        self.assertEqual(args[1].name, "New Person")
+
+    def test_zero_args_no_profile_onboarding_cancel_exits_1(self):
+        profile_path = Path(self.tmpdir) / "profile.json"
+        if profile_path.exists():
+            profile_path.unlink()
+        for exc in (EOFError, KeyboardInterrupt, Exception):
+            if exc is Exception:
+                from privacy_reclaim.profile import ProfileError
+                exc = ProfileError
+            with self.subTest(exc=exc):
+                with patch('privacy_reclaim.cli.sys.stdin.isatty', return_value=True):
+                    with patch('privacy_reclaim.cli.sys.stdout.isatty', return_value=True):
+                        with patch(
+                            'privacy_reclaim.cli.prompt_profile',
+                            side_effect=exc,
+                        ):
+                            with patch('privacy_reclaim.cli.run_tui') as mock_tui:
+                                with contextlib.redirect_stderr(io.StringIO()) as err:
+                                    return_code = main(
+                                        [], registry_dir=self.fixtures_dir
+                                    )
+                self.assertEqual(return_code, 1)
+                mock_tui.assert_not_called()
+                self.assertIn("cancel", err.getvalue().lower())
 
     def test_zero_args_corrupt_registry_exits_1(self):
         """Zero args on TTY with corrupt se.json -> rc 1, no traceback."""

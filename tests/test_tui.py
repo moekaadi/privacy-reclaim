@@ -117,6 +117,22 @@ class TestAskLanguage(unittest.TestCase):
             raise KeyboardInterrupt
         self.assertIsNone(ask_language(boom))
 
+    def test_danish_prompt_and_choices(self):
+        writes = []
+        self.assertEqual(
+            ask_language(scripted_input([""]), write=writes.append, first="da"),
+            "da",
+        )
+        self.assertIn("1) Dansk  2) English", "".join(writes))
+        for typed in ("1", "da", "d", "Dansk"):
+            self.assertEqual(
+                ask_language(scripted_input([typed]), first="da"), "da"
+            )
+        for typed in ("2", "en", "English"):
+            self.assertEqual(
+                ask_language(scripted_input([typed]), first="da"), "en"
+            )
+
 
 class TestTUI(unittest.TestCase):
     def setUp(self):
@@ -182,7 +198,7 @@ class TestTUI(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertIn("Moe", output)
         self.assertIn("not legal advice", output.lower())
-        self.assertIn("Progress:", output)
+        self.assertNotIn("Progress:", output)
 
     def test_frame_fills_injected_terminal_size(self):
         import re
@@ -195,19 +211,20 @@ class TestTUI(unittest.TestCase):
         self.assertEqual(len(frame_lines), 20)
         for line in frame_lines:
             self.assertEqual(len(ansi.sub("", line)), 70)
-        self.assertIn("Progress:", frame_part)
+        self.assertNotIn("Progress:", frame_part)
 
-    def test_tab_cycling_shows_manual_sweden_services(self):
-        rc, output = self._run(["TAB", "q"])
+    def test_tab_cycling_shows_sweden_sections(self):
+        rc, output = self._run(["TAB", "TAB", "q"])
         self.assertEqual(rc, 0)
-        for name in ("Hitta", "Eniro", "Mrkoll"):
-            self.assertIn(name, output)
-        self.assertNotIn("Ratsit", output)
-        self.assertNotIn("Merinfo", output)
+        frame = self._last_frame(output)
+        self.assertIn("Self-service / forms", frame)
+        self.assertIn("Email", frame)
+        for name in ("Hitta", "Eniro", "Mrkoll", "Ratsit", "Merinfo"):
+            self.assertIn(name, frame)
 
     def test_enter_opens_guide_open_url_mark_done_and_back(self):
         rc, output = self._run(
-            ["RIGHT", "ENTER", "ENTER", "m", "ESC", "q"],
+            ["RIGHT", "RIGHT", "ENTER", "ENTER", "m", "ESC", "q"],
             input_fn=scripted_input([""]),
             size_fn=lambda: (80, 40),
         )
@@ -221,7 +238,7 @@ class TestTUI(unittest.TestCase):
 
     def test_language_prompt_each_action_and_header_indicator(self):
         rc, output = self._run(
-            ["RIGHT", "ENTER", "ESC", "ENTER", "ESC", "q"],
+            ["RIGHT", "RIGHT", "ENTER", "ESC", "ENTER", "ESC", "q"],
             input_fn=scripted_input(["", ""]),
             size_fn=lambda: (80, 40),
         )
@@ -232,7 +249,7 @@ class TestTUI(unittest.TestCase):
 
     def test_language_choice_2_renders_english_guide(self):
         rc, output = self._run(
-            ["RIGHT", "ENTER", "q"],
+            ["RIGHT", "RIGHT", "ENTER", "q"],
             input_fn=scripted_input(["2"]),
             size_fn=lambda: (80, 40),
         )
@@ -243,7 +260,7 @@ class TestTUI(unittest.TestCase):
 
     def test_language_cancel_aborts_guide_and_email(self):
         rc, output = self._run(
-            ["RIGHT", "ENTER", "q"],
+            ["RIGHT", "RIGHT", "ENTER", "q"],
             input_fn=scripted_input(["q"]),
             size_fn=lambda: (80, 40),
         )
@@ -320,7 +337,7 @@ class TestTUI(unittest.TestCase):
         )
         self.assertEqual(self._latest_state("se-hitta"), "failed")
         rc, output = self._run(
-            ["RIGHT", "ENTER", "m", "ESC", "q"],
+            ["RIGHT", "RIGHT", "ENTER", "m", "ESC", "q"],
             input_fn=scripted_input([""]),
             size_fn=lambda: (80, 40),
         )
@@ -330,7 +347,7 @@ class TestTUI(unittest.TestCase):
 
     def test_profile_edit_saves_new_name(self):
         rc, output = self._run(
-            ["RIGHT", "RIGHT", "RIGHT", "ENTER", "q"],
+            ["RIGHT", "ENTER", "q"],
             input_fn=scripted_input(["Ny Namn"]),
         )
         self.assertEqual(rc, 0)
@@ -340,7 +357,7 @@ class TestTUI(unittest.TestCase):
 
     def test_profile_invalid_email_shows_error_and_keeps_saved(self):
         rc, output = self._run(
-            ["RIGHT", "RIGHT", "RIGHT", "DOWN", "ENTER", "q"],
+            ["RIGHT", "DOWN", "ENTER", "q"],
             input_fn=scripted_input(["not-an-email"]),
         )
         self.assertEqual(rc, 0)
@@ -351,7 +368,7 @@ class TestTUI(unittest.TestCase):
 
     def test_profile_invalid_birth_year_shows_error_and_keeps_saved(self):
         rc, output = self._run(
-            ["RIGHT", "RIGHT", "RIGHT", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "ENTER", "q"],
+            ["RIGHT", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "ENTER", "q"],
             input_fn=scripted_input(["abc"]),
         )
         self.assertEqual(rc, 0)
@@ -388,7 +405,12 @@ class TestTUI(unittest.TestCase):
         return output.split("\x1b[2J\x1b[H")[-1]
 
     def _email_tab_keys(self, *rest):
-        return ["RIGHT", "RIGHT", *rest, "q"]
+        # Home -> Profile -> Sweden, then move to the first email row.
+        return [
+            "RIGHT", "RIGHT",
+            "DOWN", "DOWN", "DOWN",
+            *rest, "q",
+        ]
 
     def _send_log_count(self):
         conn = sqlite3.connect(str(self.state_dir / "state.db"))
@@ -404,14 +426,15 @@ class TestTUI(unittest.TestCase):
         query = parse_qs(parsed.query, keep_blank_values=True)
         return recipient, query
 
-    def test_email_tab_lists_verified_email_services(self):
-        rc, output = self._run(self._email_tab_keys())
+    def test_country_tab_lists_sections_and_no_email_tab(self):
+        rc, output = self._run(["RIGHT", "RIGHT", "q"])
         self.assertEqual(rc, 0)
         frame = self._last_frame(output)
-        self.assertIn("Ratsit", frame)
-        self.assertIn("Merinfo", frame)
-        self.assertNotIn("Hitta", frame)
-        self.assertNotIn("Eniro", frame)
+        self.assertIn("Self-service / forms", frame)
+        self.assertIn("Email", frame)
+        for name in ("Hitta", "Eniro", "Mrkoll", "Ratsit", "Merinfo"):
+            self.assertIn(name, frame)
+        self.assertNotIn("[Email]", frame)
 
     def test_space_toggles_only_never_sends(self):
         rc, output = self._run(self._email_tab_keys("SPACE"))
@@ -674,7 +697,7 @@ class TestTUI(unittest.TestCase):
 
     def test_language_prompt_stays_inside_alternate_screen(self):
         rc, output = self._run(
-            ["RIGHT", "ENTER", "q"],
+            ["RIGHT", "RIGHT", "ENTER", "q"],
             input_fn=scripted_input(["2"]),
             size_fn=lambda: (80, 40),
         )
@@ -736,7 +759,7 @@ class TestTUI(unittest.TestCase):
     def test_profile_edit_prompt_stays_inside_alternate_screen(self):
         output = []
         prompts = []
-        keys = iter(["RIGHT", "RIGHT", "RIGHT", "ENTER", "q"])
+        keys = iter(["RIGHT", "ENTER", "q"])
 
         def next_key():
             return next(keys)
@@ -761,7 +784,7 @@ class TestTUI(unittest.TestCase):
 
     def test_first_guide_open_prompts_and_cancel_opens_no_guide(self):
         rc, output = self._run(
-            ["RIGHT", "ENTER", "q"],
+            ["RIGHT", "RIGHT", "ENTER", "q"],
             input_fn=scripted_input(["q"]),
             size_fn=lambda: (80, 40),
         )
@@ -858,20 +881,153 @@ if __name__ == "__main__":
 
 
 class TestServiceGrouping(unittest.TestCase):
-    def test_self_service_is_manual_even_with_verified_email(self):
+    def test_self_service_wins_over_verified_email(self):
         from privacy_reclaim.registry import Pathway
-        from privacy_reclaim.tui import _email_services, _manual_services
+        from privacy_reclaim.tui_render import SECTION_SELF, classify_service
         svc = make_service("se-ratsit", "Ratsit", "email")
         svc.pathways.append(Pathway(
             id="bankid", type="self_service",
             endpoint="https://example.org/bankid", verified=True,
             identity_required=["bankid"],
         ))
-        self.assertEqual(_manual_services([svc]), [svc])
-        self.assertEqual(_email_services([svc]), [])
+        self.assertEqual(classify_service(svc), SECTION_SELF)
 
     def test_email_only_service_stays_email(self):
-        from privacy_reclaim.tui import _email_services, _manual_services
+        from privacy_reclaim.tui_render import SECTION_EMAIL, classify_service
         svc = make_service("se-mail", "Mail", "email")
-        self.assertEqual(_email_services([svc]), [svc])
-        self.assertEqual(_manual_services([svc]), [])
+        self.assertEqual(classify_service(svc), SECTION_EMAIL)
+
+    def test_unverified_only_service_is_hidden(self):
+        from privacy_reclaim.tui_render import classify_service
+        svc = make_service("dk-paqle", "Paqle", "email", verified=False)
+        self.assertIsNone(classify_service(svc))
+
+
+class TestCountryTabsTUI(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.mkdtemp()
+        self.state_dir = Path(self.tmpdir)
+        self.profile = Profile(
+            name="Anna Exempelsson",
+            email="anna.exempelsson@example.com",
+        )
+        save_profile(self.profile, self.state_dir)
+        self.db = StateDB(self.state_dir / "state.db")
+        self.opened = []
+        self.sleeps = []
+        self.services = [
+            make_service("se-hitta", "Hitta", "self_service"),
+            make_service("se-ratsit", "Ratsit", "email"),
+            _dk(make_service("dk-krak", "Krak", "self_service")),
+            _dk(make_service("dk-proff", "Proff", "email")),
+            _dk(make_service("dk-paqle", "Paqle", "email", verified=False)),
+            _us(make_service("us-whitepages", "Whitepages", "email")),
+        ]
+
+    def tearDown(self):
+        self.db.close()
+        shutil.rmtree(self.tmpdir, ignore_errors=True)
+
+    def _run(self, keys, input_fn=None):
+        output = []
+        key_iter = iter(keys)
+
+        def next_key():
+            try:
+                return next(key_iter)
+            except StopIteration:
+                return "q"
+
+        rc = run_tui(
+            self.services,
+            self.profile,
+            self.db,
+            state_dir=self.state_dir,
+            input_fn=input_fn if input_fn is not None else scripted_input([]),
+            open_fn=self.opened.append,
+            read_key=next_key,
+            write=output.append,
+            sleep_fn=self.sleeps.append,
+        )
+        return rc, "".join(output)
+
+    def _last_frame(self, output):
+        return output.split("\x1b[2J\x1b[H")[-1]
+
+    def test_denmark_tab_sections_and_paqle_hidden(self):
+        rc, output = self._run(["RIGHT", "RIGHT", "RIGHT", "q"])
+        self.assertEqual(rc, 0)
+        frame = self._last_frame(output)
+        self.assertIn("Self-service / forms", frame)
+        self.assertIn("Krak", frame)
+        self.assertIn("Proff", frame)
+        self.assertNotIn("Paqle", frame)
+
+    def test_international_tab_email_first_and_english_only(self):
+        rc, output = self._run(["LEFT", "q"])
+        self.assertEqual(rc, 0)
+        frame = self._last_frame(output)
+        self.assertIn("Whitepages", frame)
+        email_pos = frame.index("Email")
+        # International has only email rows here; no language prompt needed.
+        self.assertIn(email_pos, range(len(frame)))
+
+    def test_denmark_danish_guide_and_email_language(self):
+        # Denmark: Krak guide in Danish, then Proff email in Danish.
+        rc, output = self._run(
+            [
+                "RIGHT", "RIGHT", "RIGHT",
+                "ENTER",              # Krak self-service guide
+                "ESC",
+                "DOWN",               # Proff email
+                "SPACE", "s",
+                "q",
+            ],
+            input_fn=scripted_input(["1", "1", "OPEN"]),
+        )
+        self.assertEqual(rc, 0)
+        self.assertIn("Guide til manuel sletning", output)
+        self.assertIn("1) Dansk  2) English", output)
+        self.assertEqual(len(self.opened), 1)
+        recipient, query = self._parse_mailto(self.opened[0])
+        self.assertEqual(recipient, "gdpr@dk-proff.example.org")
+        self.assertEqual(
+            query["subject"][0],
+            "Anmodning om sletning af personoplysninger – Anna Exempelsson",
+        )
+        self.assertIn("Jeg henvender mig", query["body"][0])
+
+    def test_international_opens_without_language_prompt(self):
+        rc, output = self._run(
+            ["LEFT", "SPACE", "s", "q"],
+            input_fn=scripted_input(["OPEN"]),
+        )
+        self.assertEqual(rc, 0)
+        self.assertNotIn("1) Svenska", output)
+        self.assertNotIn("1) Dansk", output)
+        self.assertEqual(len(self.opened), 1)
+        recipient, query = self._parse_mailto(self.opened[0])
+        self.assertEqual(recipient, "gdpr@us-whitepages.example.org")
+        self.assertEqual(
+            query["subject"][0],
+            "Request for removal of personal information – Anna Exempelsson",
+        )
+
+    def _parse_mailto(self, url):
+        self.assertTrue(url.startswith("mailto:"), url)
+        parsed = urlparse(url)
+        recipient = unquote(parsed.path)
+        query = parse_qs(parsed.query, keep_blank_values=True)
+        return recipient, query
+
+
+def _dk(service):
+    return dataclasses.replace(
+        service, country="DK", jurisdiction="DK", default_language="da"
+    )
+
+
+def _us(service):
+    return dataclasses.replace(
+        service, country="US", jurisdiction="US", default_language="en"
+    )

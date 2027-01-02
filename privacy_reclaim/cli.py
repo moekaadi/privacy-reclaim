@@ -48,11 +48,19 @@ def demo_open(url: str) -> None:
     print(f"SIMULATED: would open {url}")
 
 
+def _load_tui_services(reg_dir: Path) -> list:
+    """Load SE, DK and US registries for the combined TUI service list."""
+    services = []
+    for country in ("SE", "DK", "US"):
+        services.extend(load_registry(country, reg_dir))
+    return services
+
+
 def _run_demo(registry_dir: Path | None = None) -> int:
     """Run the TUI with a fictitious profile and a cleaned-up temp state dir."""
     reg_dir = registry_dir or paths.registry_dir()
     try:
-        services = load_registry("SE", reg_dir)
+        services = _load_tui_services(reg_dir)
     except RegistryError as exc:
         _eprint(f"error: could not load registry: {exc}")
         return 1
@@ -189,11 +197,15 @@ def main(argv: list[str] | None = None, registry_dir: Path | None = None) -> int
         if not raw:
             if sys.stdin.isatty() and sys.stdout.isatty():
                 if not profile:
-                    _eprint("error: no profile found, run --init first")
-                    return 1
+                    try:
+                        profile = prompt_profile(input, print)
+                        save_profile(profile, state_dir)
+                    except (ProfileError, EOFError, KeyboardInterrupt):
+                        _eprint("Profile creation cancelled")
+                        return 1
                 reg_dir = registry_dir or paths.registry_dir()
                 try:
-                    services = load_registry("SE", reg_dir)
+                    services = _load_tui_services(reg_dir)
                 except RegistryError as exc:
                     _eprint(f"error: could not load registry: {exc}")
                     return 1

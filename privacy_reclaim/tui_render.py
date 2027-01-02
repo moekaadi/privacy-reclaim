@@ -4,13 +4,21 @@ from __future__ import annotations
 
 import re
 from typing import Iterable
+from urllib.parse import urlparse
 
 from .profile import Profile
 from .registry import Pathway, Service
 
 DONE_STATES = ("manual_done", "removal_confirmed")
 
-TABS = ("Home", "Sweden", "Email", "Profile")
+TABS = ("Home", "Profile", "Sweden", "Denmark", "International")
+COUNTRY_TABS = ("Sweden", "Denmark", "International")
+SECTION_SELF = "self_service"
+SECTION_EMAIL = "email"
+SECTION_TITLES = {
+    SECTION_SELF: "Self-service / forms",
+    SECTION_EMAIL: "Email",
+}
 PROFILE_FIELD_LABELS = (
     ("name", "name"),
     ("email", "email"),
@@ -118,14 +126,8 @@ def _is_done(service: Service, latest: dict[str, dict]) -> bool:
     return _state_of(service, latest) in DONE_STATES
 
 
-def home_lines(
-    profile: Profile,
-    services: list[Service],
-    latest: dict[str, dict],
-) -> list[str]:
-    """Static intro and progress from the state DB."""
-    total = len(services)
-    done = sum(1 for svc in services if _is_done(svc, latest))
+def home_lines(profile: Profile) -> list[str]:
+    """Static intro and instructions (no progress counts)."""
     return [
         "privacy-reclaim",
         "",
@@ -133,11 +135,86 @@ def home_lines(
         "Created by Moe. This is not legal advice.",
         "Local only: no account, no telemetry, no cloud service.",
         "",
-        f"Progress: {done} of {total} done",
-        "",
-        "Tabs: Home, Sweden (manual guides), Email (checked email requests), Profile.",
+        "Tabs: Home, Profile, Sweden, Denmark, International.",
         "Arrow keys/Tab switch tabs, Enter activates, q quits.",
+        "Country tabs: Up/Down select, Space check email, s preview & open, "
+        "m mark sent, Enter open guide.",
     ]
+
+
+def verified_pathways(service: Service) -> list[Pathway]:
+    """Only verified pathways are shown or acted on in the TUI."""
+    return [pw for pw in service.pathways if pw.verified]
+
+
+def classify_service(service: Service) -> str | None:
+    """Return the single section a service belongs to, or None if hidden."""
+    pathways = verified_pathways(service)
+    if any(pw.type in ("self_service", "manual_form") for pw in pathways):
+        return SECTION_SELF
+    if any(pw.type == "email" for pw in pathways):
+        return SECTION_EMAIL
+    return None
+
+
+def _hostname(url: str) -> str:
+    try:
+        return (urlparse(url).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+def _service_keys(service: Service) -> set[str]:
+    keys = {service.id.lower()}
+    host = _hostname(service.website)
+    if host:
+        keys.add(host)
+    return keys
+
+
+def _dedupe(services: list[Service]) -> list[Service]:
+    out: list[Service] = []
+    seen: set[str] = set()
+    for service in services:
+        keys = _service_keys(service)
+        if keys & seen:
+            continue
+        seen |= keys
+        out.append(service)
+    return out
+
+
+def tab_rows(services: list[Service], tab: str) -> list[tuple[str, Service]]:
+    """Return ordered (section, service) rows for a country tab."""
+    if tab == "Sweden":
+        candidates = [s for s in services if s.country == "SE"]
+        order = (SECTION_SELF, SECTION_EMAIL)
+    elif tab == "Denmark":
+        candidates = [s for s in services if s.country == "DK"]
+        order = (SECTION_SELF, SECTION_EMAIL)
+    elif tab == "International":
+        excluded: set[str] = set()
+        for service in services:
+            if service.country in ("SE", "DK"):
+                excluded |= _service_keys(service)
+        candidates = []
+        for service in services:
+            if service.country in ("SE", "DK"):
+                continue
+            if _service_keys(service) & excluded:
+                continue
+            candidates.append(service)
+        order = (SECTION_EMAIL, SECTION_SELF)
+    else:
+        return []
+
+    candidates = _dedupe(candidates)
+    rows: list[tuple[str, Service]] = []
+    for section in order:
+        for service in candidates:
+            if classify_service(service) == section:
+                rows.append((section, service))
+    return rows
 
 
 SWEDEN_STATES = ("manual_required", "manual_done", "removal_confirmed")
@@ -150,7 +227,10 @@ def _sweden_state(service: Service, latest: dict[str, dict]) -> str:
 
 def _sweden_method(service: Service) -> str:
     for pathway_type in ("self_service", "manual_form"):
-        if any(pw.type == pathway_type for pw in service.pathways):
+        if any(
+            pw.type == pathway_type and pw.verified
+            for pw in service.pathways
+        ):
             return pathway_type
     return "manual"
 
@@ -217,6 +297,56 @@ def email_lines(
         lines.append(
             f"{marker} {box} {done} {svc.display_name} — {state} ({endpoint})"
         )
+    return lines
+
+
+def country_lines(
+    rows: list[tuple[str, Service]],
+    latest: dict[str, dict],
+    selected: int,
+    checked: Iterable[str] = (),
+) -> list[str]:
+    """Render section headings and selectable rows for a country tab."""
+    if not rows:
+        return ["No services to show for this tab."]
+    checked_set = set(checked)
+    lines: list[str] = []
+    current_section: str | None = None
+    for idx, (section, svc) in enumerate(rows):
+        if section != current_section:
+            if lines:
+                lines.append("")
+            lines.append(SECTION_TITLES[section])
+            current_section = section
+        marker = ">" if idx == selected else " "
+        if section == SECTION_SELF:
+            state = _sweden_state(svc, latest)
+            done_marker = "✓" if state in DONE_STATES else "·"
+            method = _sweden_method(svc)
+            lines.append(
+                f"{marker} {done_marker} {svc.display_name} — "
+                f"{method} ({state})"
+            )
+        else:
+            box = "[x]" if svc.id in checked_set else "[ ]"
+            state = _state_of(svc, latest)
+            done = (
+                "✓"
+                if state in ("sent", "manual_done", "removal_confirmed")
+                else "·"
+            )
+            endpoint = next(
+                (
+                    pw.endpoint
+                    for pw in svc.pathways
+                    if pw.type == "email" and pw.verified
+                ),
+                "",
+            )
+            lines.append(
+                f"{marker} {box} {done} {svc.display_name} — "
+                f"{state} ({endpoint})"
+            )
     return lines
 
 
